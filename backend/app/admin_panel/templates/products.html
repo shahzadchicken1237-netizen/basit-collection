@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, pagination with context %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Products</h1><p>Everything customers can buy in the app.</p></div>
+  <span class="spacer"></span>
+  <a class="btn btn-primary" href="/admin/products/new">{{ icon('plus', 'sm') }} Add product</a>
+</div>
+
+<div class="tabs" style="margin-bottom:14px">
+  {% for k, label in [('', 'All'), ('active', 'Live'), ('hidden', 'Hidden'), ('sale', 'On sale'), ('featured', 'Featured'), ('low', 'Low stock'), ('out', 'Out of stock')] %}
+    <a class="tab {{ 'active' if filter == k }}" href="{{ url_with(request, filter=k, page=None) }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <form class="toolbar" method="get">
+    {% if filter %}<input type="hidden" name="filter" value="{{ filter }}">{% endif %}
+    <div class="search">{{ icon('search', 'sm') }}<input name="q" value="{{ q }}" placeholder="Search by name or brand"></div>
+    <select class="select" name="category" style="width:auto;height:40px;max-width:240px" data-autosubmit>
+      <option value="">All categories</option>
+      {% for cid, cname in categories %}<option value="{{ cid }}" {{ 'selected' if category == cid }}>{{ cname }}</option>{% endfor %}
+    </select>
+    {% if q or category %}<a class="btn btn-ghost btn-sm" href="{{ url_with(request, q=None, category=None, page=None) }}">{{ icon('x', 'sm') }} Clear</a>{% endif %}
+    <span class="spacer"></span>
+    {% if products %}<label class="row small muted" style="gap:8px;cursor:pointer"><input type="checkbox" class="check" id="bulk-all"> Select all</label>{% endif %}
+    <span class="small muted">{{ pg.total }} product{{ 's' if pg.total != 1 }}</span>
+  </form>
+
+  {% if products %}
+  <form method="post" action="/admin/products-bulk" id="bulk-form">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <input type="hidden" name="back" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}">
+    <div class="pgrid">
+      {% for p in products %}
+      <div class="pcard" data-dim style="{{ 'opacity:.55' if not p.is_active }}">
+        <input type="checkbox" class="check sel" name="ids" value="{{ p.id }}" data-bulk aria-label="Select {{ p.name }}">
+        <a class="pimg" href="/admin/products/{{ p.id }}">
+          {% if p.images %}<img src="{{ p.images[0] }}" alt="" loading="lazy">{% else %}{{ icon('image', 'lg') }}{% endif %}
+          <div class="tl">
+            {% if p.on_sale %}<span class="badge b-coral plain" style="background:var(--coral);color:#fff">-{{ ((1 - p.sale_price / p.price) * 100)|round|int }}%</span>{% endif %}
+            {% if p.is_featured %}<span class="badge plain" style="background:#F2B544;color:#fff">★ Featured</span>{% endif %}
+          </div>
+        </a>
+        <div class="pbody">
+          <span class="pcat">{{ p.category.name if p.category }}{% if p.brand %} · {{ p.brand }}{% endif %}</span>
+          <a class="pname" href="/admin/products/{{ p.id }}">{{ p.name }}</a>
+          <div style="margin-top:auto;padding-top:6px"><span class="price" style="{{ 'color:var(--coral)' if p.on_sale }}">{{ p.final_price|rs }}</span>{% if p.on_sale %}<span class="old">{{ p.price|rs }}</span>{% endif %}</div>
+        </div>
+        <div class="pfoot">
+          {% if p.stock <= 0 %}<span class="badge b-red">Out of stock</span>
+          {% elif p.stock <= 5 %}<span class="badge b-amber">{{ p.stock }} left</span>
+          {% else %}<span class="badge b-green">{{ p.stock }} in stock</span>{% endif %}
+          <span class="spacer"></span>
+          <label class="switch" title="Show in app"><input type="checkbox" {{ 'checked' if p.is_active }} data-toggle-url="/admin/products/{{ p.id }}/toggle" data-field="is_active" data-msg="Product is now live in the app|Product hidden from the app"><span class="track"></span></label>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {{ pagination(pg) }}
+
+    <div class="bulkbar hide" id="bulkbar">
+      <b><span id="bulk-n">0</span> selected</b>
+      <select class="select" name="action" required>
+        <option value="">Choose action…</option>
+        <option value="activate">Show in app</option>
+        <option value="hide">Hide from app</option>
+        <option value="feature">Mark featured</option>
+        <option value="unfeature">Remove featured</option>
+        <option value="clear_sale">End sale</option>
+        <option value="delete">Delete</option>
+      </select>
+      <button class="btn btn-primary btn-sm" data-loading>Apply</button>
+      <button type="button" class="btn btn-sm" style="background:rgba(255,255,255,.1);color:#fff" id="bulk-clear">{{ icon('x', 'sm') }}</button>
+    </div>
+  </form>
+  <script>
+    document.getElementById("bulk-form").addEventListener("submit", function (e) {
+      if (this.action.value === "delete" && !this.dataset.ok) {
+        e.preventDefault(); var f = this;
+        if (confirm("Delete the selected products permanently?")) { f.dataset.ok = 1; f.submit(); }
+      }
+    });
+  </script>
+  {% else %}
+    {% if q or category or filter %}
+      <div class="empty"><div class="ic">{{ icon('search', 'lg') }}</div><h3>No products found</h3><p>Try a different search or filter.</p>
+        <a class="btn btn-ghost" href="/admin/products">Show all products</a></div>
+    {% else %}
+      <div class="empty"><div class="ic">{{ icon('shirt', 'lg') }}</div><h3>Add your first product</h3>
+        <p>Add photos, price, sizes and colors — it will appear in the app right away.</p>
+        <a class="btn btn-primary" href="/admin/products/new">{{ icon('plus', 'sm') }} Add product</a></div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

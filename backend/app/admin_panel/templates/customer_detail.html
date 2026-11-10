@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status, pay_status with context %}
+{% block title %}{{ u.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/admin/customers">Customers</a>{{ icon('chev-r', 'sm') }}<span>{{ u.name }}</span></div>
+    <h1>{{ u.name }}</h1><p>Customer since {{ u.created_at|dt('%d %B %Y') }}</p>
+  </div>
+</div>
+
+<div class="grid g-main">
+  <div class="stack">
+    <div class="grid g-3">
+      <div class="card stat"><span class="chip-ic navy">{{ icon('bag', 'sm') }}</span><div class="label">Orders</div><div class="value">{{ orders|length }}</div></div>
+      <div class="card stat"><span class="chip-ic coral">{{ icon('wallet', 'sm') }}</span><div class="label">Total spent</div><div class="value">{{ spent|rs }}</div></div>
+      <div class="card stat"><span class="chip-ic green">{{ icon('trend', 'sm') }}</span><div class="label">Avg. order</div><div class="value">{{ avg|rs }}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="chip-ic blue">{{ icon('receipt', 'sm') }}</span><h3>Order history</h3></div>
+      {% if orders %}
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Order</th><th>Items</th><th>Total</th><th class="hide-sm">Payment</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for o in orders %}
+          <tr class="clickable" data-href="/admin/orders/{{ o.id }}">
+            <td><b>#{{ o.order_number }}</b><div class="tiny muted">{{ o.created_at|dt('%d %b %Y') }}</div></td>
+            <td class="small">{{ o.items|sum(attribute='quantity') }} pcs</td>
+            <td class="bold nowrap">{{ o.total|rs }}</td>
+            <td class="hide-sm">{{ pay_status(o.payment_status) }}</td>
+            <td>{{ status(o.status) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}<div class="empty"><div class="ic">{{ icon('bag', 'lg') }}</div><h3>No orders yet</h3></div>{% endif %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card card-pad center">
+      <span class="avatar lg" style="margin:0 auto 12px">{{ u.name[:1]|upper }}</span>
+      <b style="font-size:16px">{{ u.name }}</b>
+      <div style="margin-top:6px">{% if u.is_active %}<span class="badge b-green">Active</span>{% else %}<span class="badge b-red">Blocked</span>{% endif %}</div>
+      <div class="divider"></div>
+      <div class="stack" style="text-align:left;font-size:13px">
+        {% if u.phone %}<div class="row">{{ icon('phone', 'sm') }}<a href="tel:{{ u.phone }}">{{ u.phone }}</a></div>{% endif %}
+        {% if u.email %}<div class="row">{{ icon('mail', 'sm') }}<a href="mailto:{{ u.email }}">{{ u.email }}</a></div>{% endif %}
+        {% if orders %}<div class="row top">{{ icon('pin', 'sm') }}<span>{{ orders[0].address }}, <b>{{ orders[0].city }}</b><div class="tiny muted">Last delivery address</div></span></div>{% endif %}
+      </div>
+      {% if u.phone %}
+      <div class="row" style="margin-top:16px">
+        <a class="btn btn-ghost btn-sm" style="flex:1" href="tel:{{ u.phone }}">{{ icon('phone', 'sm') }} Call</a>
+        <a class="btn btn-ghost btn-sm" style="flex:1" href="https://wa.me/{{ u.phone|wa }}" target="_blank" rel="noopener">{{ icon('chat', 'sm') }} WhatsApp</a>
+      </div>
+      {% endif %}
+    </div>
+    <div class="card card-pad">
+      <div class="row top"><span class="chip-ic {{ 'red' if u.is_active else 'green' }}">{{ icon('ban' if u.is_active else 'check-circle', 'sm') }}</span>
+        <div style="flex:1"><b class="small">{{ 'Block this customer' if u.is_active else 'Unblock this customer' }}</b>
+          <div class="tiny muted">{{ 'They will be logged out and cannot place orders.' if u.is_active else 'They will be able to log in and order again.' }}</div></div></div>
+      <form method="post" action="/admin/customers/{{ u.id }}/toggle" style="margin-top:12px"
+            {% if u.is_active %}data-confirm="Block {{ u.name }}?" data-confirm-text="They won't be able to log in or place orders." data-confirm-yes="Block"{% endif %}>
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <button class="btn btn-sm {{ 'btn-danger' if u.is_active else 'btn-green' }}" style="width:100%">{{ 'Block customer' if u.is_active else 'Unblock customer' }}</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Banners{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Banners</h1><p>The big sliding offers at the top of the app's home screen.</p></div>
+  <span class="spacer"></span>
+  <a class="btn btn-primary" href="/admin/banners/new">{{ icon('plus', 'sm') }} Add banner</a>
+</div>
+
+{% if banners %}
+<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">
+  {% for b in banners %}
+  {% set scheduled = b.starts_at and b.starts_at > now %}{% set expired = b.ends_at and b.ends_at < now %}
+  <div class="card" data-dim style="{{ 'opacity:.55' if not b.is_active }}">
+    <div style="padding:14px 14px 0">
+      <div class="bprev">
+        {% if b.image_url %}<img src="{{ b.image_url }}" alt=""><div class="shade"></div>{% endif %}
+        <div class="txt">
+          {% if b.promo_code %}<span class="code">CODE: {{ b.promo_code }}</span>{% endif %}
+          <h4>{{ b.title }}</h4>{% if b.subtitle %}<p>{{ b.subtitle }}</p>{% endif %}
+          <span class="cta">{{ 'Copy Code →' if b.promo_code else 'Shop Now →' }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body" style="padding-top:12px">
+      <div class="row wrap" style="gap:6px">
+        {% if expired %}<span class="badge b-gray">Ended</span>{% elif scheduled %}<span class="badge b-blue">Scheduled</span>{% elif b.is_active %}<span class="badge b-green">Live</span>{% endif %}
+        <span class="badge b-gray plain">#{{ b.sort_order }}</span>
+        {% if b.product_id %}<span class="badge b-indigo plain">→ Product</span>{% elif b.category_id %}<span class="badge b-indigo plain">→ Category</span>{% elif b.promo_code %}<span class="badge b-coral plain">Promo code</span>{% endif %}
+        {% if b.ends_at %}<span class="tiny muted">until {{ b.ends_at|dt('%d %b') }}</span>{% endif %}
+        <span class="spacer"></span>
+        <label class="switch" title="Show in app"><input type="checkbox" {{ 'checked' if b.is_active }} data-toggle-url="/admin/banners/{{ b.id }}/toggle" data-msg="Banner is live|Banner hidden"><span class="track"></span></label>
+        <a class="btn btn-ghost btn-icon btn-sm" href="/admin/banners/{{ b.id }}" title="Edit">{{ icon('edit', 'sm') }}</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><div class="ic">{{ icon('megaphone', 'lg') }}</div><h3>No banners yet</h3>
+  <p>Add a banner to promote a sale, a new collection or a promo code.</p>
+  <a class="btn btn-primary" href="/admin/banners/new">{{ icon('plus', 'sm') }} Add banner</a></div></div>
+{% endif %}
+{% endblock %}

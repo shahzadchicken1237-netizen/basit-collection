@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, pagination with context %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Customers</h1><p>People who signed up in the app.</p></div>
+</div>
+<div class="card">
+  <form class="toolbar" method="get">
+    <div class="search">{{ icon('search', 'sm') }}<input name="q" value="{{ q }}" placeholder="Name, phone or email"></div>
+    {% if q %}<a class="btn btn-ghost btn-sm" href="/admin/customers">{{ icon('x', 'sm') }} Clear</a>{% endif %}
+    <span class="spacer"></span><span class="small muted">{{ pg.total }} customer{{ 's' if pg.total != 1 }}</span>
+  </form>
+  {% if users %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Customer</th><th class="hide-sm">Contact</th><th>Orders</th><th>Spent</th><th class="hide-sm">Last order</th><th class="hide-sm">Joined</th><th></th></tr></thead>
+    <tbody>
+    {% for u in users %}{% set s = stats.get(u.id) %}
+      <tr class="clickable" data-href="/admin/customers/{{ u.id }}">
+        <td><div class="row"><span class="avatar {{ 'navy' if loop.index is even }}">{{ u.name[:1]|upper }}</span>
+          <div><b class="small">{{ u.name }}</b>{% if not u.is_active %} <span class="badge b-red plain">Blocked</span>{% endif %}
+            <div class="tiny muted hide-lg-up">{{ u.phone or u.email or '' }}</div></div></div></td>
+        <td class="hide-sm small"><div>{{ u.phone or '—' }}</div><div class="tiny muted">{{ u.email or '' }}</div></td>
+        <td><b>{{ s.n if s else 0 }}</b></td>
+        <td class="nowrap bold">{{ (s.spent if s else 0)|rs }}</td>
+        <td class="hide-sm small muted">{{ s.last|ago if s else '—' }}</td>
+        <td class="hide-sm small muted">{{ u.created_at|dt('%d %b %Y') }}</td>
+        <td class="right"><a class="btn btn-ghost btn-icon" href="/admin/customers/{{ u.id }}" aria-label="Open">{{ icon('chev-r', 'sm') }}</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ pagination(pg) }}
+  {% else %}
+    <div class="empty"><div class="ic">{{ icon('users', 'lg') }}</div><h3>{{ 'No matching customers' if q else 'No customers yet' }}</h3>
+      <p>{{ 'Try a different search.' if q else 'Customers appear here when they sign up in the app.' }}</p></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status, pay_status, method, pagination with context %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Orders</h1><p>Every order placed from the app. Click an order to manage it.</p></div>
+</div>
+
+<div class="tabs" style="margin-bottom:14px">
+  {% set tabs = [('', 'All', counts.get('all', 0))] %}
+  {% for k in ['pending','confirmed','processing','shipped','delivered','cancelled'] %}{% set _ = tabs.append((k, STATUS_META[k][0], counts.get(k, 0))) %}{% endfor %}
+  {% for k, label, n in tabs %}
+    <a class="tab {{ 'active' if status == k }}" href="{{ url_with(request, status=k, page=None) }}">{{ label }} <span class="n">{{ n }}</span></a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <form class="toolbar" method="get">
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <div class="search">{{ icon('search', 'sm') }}<input name="q" value="{{ q }}" placeholder="Order #, name, phone or city"></div>
+    <select class="select" name="payment" style="width:auto;height:40px" data-autosubmit>
+      <option value="">All payments</option>
+      {% for k, v in PAYMENT_META.items() %}<option value="{{ k }}" {{ 'selected' if payment == k }}>{{ v[0] }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-soft btn-sm">{{ icon('filter', 'sm') }} Filter</button>
+    {% if q or payment %}<a class="btn btn-ghost btn-sm" href="{{ url_with(request, q=None, payment=None, page=None) }}">{{ icon('x', 'sm') }} Clear</a>{% endif %}
+    <span class="spacer"></span><span class="small muted">{{ pg.total }} order{{ 's' if pg.total != 1 }}</span>
+  </form>
+
+  {% if orders %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Order</th><th>Customer</th><th class="hide-sm">Items</th><th>Total</th><th class="hide-sm">Payment</th><th>Status</th><th class="hide-sm">Date</th><th></th></tr></thead>
+    <tbody>
+    {% for o in orders %}
+      {% set n = o.items|sum(attribute='quantity') %}
+      <tr class="clickable" data-href="/admin/orders/{{ o.id }}">
+        <td><b>#{{ o.order_number }}</b>{% if o.notes %}<div class="tiny muted row" style="gap:4px">{{ icon('note', 'sm') }} has note</div>{% endif %}</td>
+        <td><div class="bold small">{{ o.customer_name }}</div><div class="tiny muted">{{ o.customer_phone }} · {{ o.city }}</div></td>
+        <td class="hide-sm">
+          <div class="row" style="gap:8px"><div class="stack-thumbs">
+            {% for it in o.items[:3] %}{% if it.image %}<img src="{{ it.image }}" alt="">{% else %}<span class="more" style="background:var(--surface-2);color:var(--faint)">{{ icon('image', 'sm') }}</span>{% endif %}{% endfor %}
+          </div><span class="tiny muted">{{ n }} item{{ 's' if n != 1 }}</span></div>
+        </td>
+        <td class="nowrap"><b>{{ o.total|rs }}</b>{% if o.promo_code %}<div class="tiny" style="color:var(--green)">{{ o.promo_code }}</div>{% endif %}</td>
+        <td class="hide-sm"><div class="small">{{ METHOD_LABEL[o.payment_method|ev] }}</div>{{ pay_status(o.payment_status) }}</td>
+        <td>{{ status(o.status) }}</td>
+        <td class="hide-sm nowrap small muted" title="{{ o.created_at|dt }}">{{ o.created_at|ago }}</td>
+        <td class="right"><a class="btn btn-ghost btn-icon" href="/admin/orders/{{ o.id }}" aria-label="Open">{{ icon('chev-r', 'sm') }}</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ pagination(pg) }}
+  {% else %}
+    <div class="empty"><div class="ic">{{ icon('bag', 'lg') }}</div>
+      <h3>{{ 'No matching orders' if q or status or payment else 'No orders yet' }}</h3>
+      <p>{{ 'Try a different search or filter.' if q or status or payment else 'When customers order from the app, their orders will appear here.' }}</p></div>
+  {% endif %}
+</div>
+{% endblock %}

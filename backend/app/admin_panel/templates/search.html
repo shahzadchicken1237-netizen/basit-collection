@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status, thumb with context %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Search</h1><p>{% if q %}Results for “{{ q }}”{% else %}Type at least 2 letters in the search bar.{% endif %}</p></div></div>
+{% if q|length >= 2 %}
+<div class="grid g-3">
+  <div class="card">
+    <div class="card-head"><span class="chip-ic navy">{{ icon('bag', 'sm') }}</span><h3>Orders</h3><span class="sub">{{ orders|length }}</span></div>
+    {% for o in orders %}<a class="list-item" href="/admin/orders/{{ o.id }}"><div style="flex:1"><b class="small">#{{ o.order_number }}</b><div class="tiny muted">{{ o.customer_name }} · {{ o.total|rs }}</div></div>{{ status(o.status) }}</a>
+    {% else %}<div class="card-body small muted">No orders found</div>{% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="chip-ic coral">{{ icon('shirt', 'sm') }}</span><h3>Products</h3><span class="sub">{{ products|length }}</span></div>
+    {% for p in products %}<a class="list-item" href="/admin/products/{{ p.id }}">{{ thumb(p.images[0] if p.images else None, 'shirt') }}<div style="flex:1;min-width:0"><b class="small">{{ p.name }}</b><div class="tiny muted">{{ p.final_price|rs }} · {{ p.stock }} in stock</div></div></a>
+    {% else %}<div class="card-body small muted">No products found</div>{% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="chip-ic green">{{ icon('users', 'sm') }}</span><h3>Customers</h3><span class="sub">{{ customers|length }}</span></div>
+    {% for u in customers %}<a class="list-item" href="/admin/customers/{{ u.id }}"><span class="avatar">{{ u.name[:1]|upper }}</span><div><b class="small">{{ u.name }}</b><div class="tiny muted">{{ u.phone or u.email }}</div></div></a>
+    {% else %}<div class="card-body small muted">No customers found</div>{% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

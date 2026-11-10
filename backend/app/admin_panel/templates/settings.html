@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, switch with context %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Settings</h1><p>Store-wide settings. Changes show in the app right away.</p></div>
+</div>
+
+<div class="grid g-main">
+  <form method="post" action="/admin/settings" class="stack" data-dirty>
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic navy">{{ icon('truck', 'sm') }}</span> Delivery</div>
+      <div class="form-grid">
+        <div class="field"><label for="delivery_fee">Delivery fee</label>
+          <div class="input-group"><span class="addon">Rs</span><input class="input" id="delivery_fee" name="delivery_fee" type="number" min="0" value="{{ s.delivery_fee|int if s.delivery_fee is not none else 0 }}"></div></div>
+        <div class="field"><label for="free_delivery_above">Free delivery above</label>
+          <div class="input-group"><span class="addon">Rs</span><input class="input" id="free_delivery_above" name="free_delivery_above" type="number" min="0" value="{{ s.free_delivery_above|int if s.free_delivery_above is not none else '' }}" placeholder="Never free"></div>
+          <span class="hint">The app shows customers how much more to add for free delivery.</span></div>
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic green">{{ icon('wallet', 'sm') }}</span> Payment methods</div>
+      <div class="stack">
+        {{ switch('cod_enabled', s.cod_enabled, 'Cash on Delivery', 'Customer pays in cash when the order arrives') }}
+        {{ switch('payfast_enabled', s.payfast_enabled, 'PayFast', 'Bank account, JazzCash, Easypaisa') }}
+        {{ switch('card_enabled', s.card_enabled, 'Debit / Credit card', 'Visa / Mastercard via PayFast secure page') }}
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic coral">{{ icon('chat', 'sm') }}</span> Customer support</div>
+      <div class="form-grid">
+        <div class="field"><label for="support_phone">Phone number</label>
+          <div class="input-group"><span class="addon">{{ icon('phone', 'sm') }}</span><input class="input" id="support_phone" name="support_phone" value="{{ s.support_phone or '' }}" placeholder="0300 1234567"></div>
+          <span class="hint">Shown as “Call us” in the app's profile.</span></div>
+        <div class="field"><label for="support_whatsapp">WhatsApp number</label>
+          <div class="input-group"><span class="addon">{{ icon('chat', 'sm') }}</span><input class="input" id="support_whatsapp" name="support_whatsapp" value="{{ s.support_whatsapp or '' }}" placeholder="923001234567"></div>
+          <span class="hint">With country code, e.g. 923001234567.</span></div>
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic violet">{{ icon('megaphone', 'sm') }}</span> Announcement bar</div>
+      <div class="field"><label for="announcement">Message on the home screen <span class="faint">(optional)</span></label>
+        <input class="input" id="announcement" name="announcement" value="{{ s.announcement or '' }}" maxlength="200" placeholder="e.g. Free delivery on orders above Rs 3,000 🚚">
+        <span class="hint">Leave empty to hide it.</span></div>
+    </div>
+
+    <div class="row"><span class="spacer"></span><button class="btn btn-primary" data-loading>{{ icon('check', 'sm') }} Save settings</button></div>
+  </form>
+
+  <div class="stack" id="account">
+    <form method="post" action="/admin/settings/profile" class="card card-pad" autocomplete="off">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <div class="section-title"><span class="chip-ic blue">{{ icon('user', 'sm') }}</span> Your account</div>
+      <div class="stack">
+        <div class="field"><label for="aname">Name</label><input class="input" id="aname" name="name" value="{{ admin.name }}"></div>
+        <div class="field"><label>Email</label><input class="input" value="{{ admin.email }}" disabled></div>
+        <div class="divider" style="margin:4px 0"></div>
+        <div class="label row">{{ icon('lock', 'sm') }} Change password</div>
+        <div class="field"><input class="input" type="password" name="current_password" placeholder="Current password" autocomplete="current-password"></div>
+        <div class="field"><input class="input" type="password" name="new_password" placeholder="New password (8+ characters)" autocomplete="new-password"></div>
+        <div class="field"><input class="input" type="password" name="confirm_password" placeholder="Confirm new password" autocomplete="new-password"></div>
+        <button class="btn btn-navy" data-loading>Update account</button>
+      </div>
+    </form>
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic amber">{{ icon('shield', 'sm') }}</span> Good to know</div>
+      <ul class="small muted" style="margin:0;padding-left:18px;line-height:1.8">
+        <li>Photo storage: {% if cloudinary_enabled() %}<b style="color:var(--green)">Cloudinary</b> (safe online storage){% else %}<b>this server</b> — set Cloudinary keys before going live{% endif %}.</li>
+        <li>Uploaded photos are resized automatically, so large camera photos are fine.</li>
+        <li>Cancelling an order puts its items back in stock.</li>
+        <li>COD orders are marked paid when you mark them delivered.</li>
+        <li>Press <b>/</b> anywhere to search.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+{# ---------- Online payments (PayFast) ---------- #}
+<form method="post" action="/admin/settings/payfast" class="card" id="payments" style="margin-top:18px" autocomplete="off" data-dirty>
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <div class="card-head">
+    <span class="chip-ic green">{{ icon('card', 'sm') }}</span>
+    <div><h3>Online payments (PayFast)</h3><div class="sub">For “PayFast” and “Debit / Credit card” in the app. Cash on Delivery doesn't need this.</div></div>
+    <span class="spacer"></span>
+    {% if pf.configured %}<span class="badge {{ 'b-green' if pf.mode == 'live' else 'b-blue' }}">{{ 'Live' if pf.mode == 'live' else ('Test' if pf.mode == 'test' else 'Custom') }} keys set</span>
+    {% else %}<span class="badge b-gray">Not set up</span>{% endif %}
+  </div>
+  <div class="card-body">
+    <div class="grid g-2">
+      <div class="stack">
+        <div class="field">
+          <label>Mode</label>
+          <div class="radio-cards">
+            <label class="radio-card"><input type="radio" name="payfast_mode" value="live" {{ 'checked' if pf.mode != 'test' }}>
+              <span class="box"><span class="chip-ic green">{{ icon('check-circle', 'sm') }}</span><span><b>Live</b><span>Real payments</span></span></span></label>
+            <label class="radio-card"><input type="radio" name="payfast_mode" value="test" {{ 'checked' if pf.mode == 'test' }}>
+              <span class="box"><span class="chip-ic blue">{{ icon('shield', 'sm') }}</span><span><b>Test (UAT)</b><span>PayFast sandbox keys</span></span></span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="pf_mid">Merchant ID</label>
+          <input class="input" id="pf_mid" name="payfast_merchant_id" value="{{ pf.merchant_id }}" placeholder="e.g. 24603" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label for="pf_key">Secured Key</label>
+          <div class="input-group">
+            <span class="addon">{{ icon('lock', 'sm') }}</span>
+            <input class="input" id="pf_key" name="payfast_secured_key" type="password" autocomplete="new-password"
+                   placeholder="{{ 'Saved · ••••' ~ pf.secured_key[-4:] ~ ' — leave empty to keep' if pf.secured_key else 'Paste the Secured Key from PayFast' }}">
+            <button type="button" class="addon end" style="border:0;cursor:pointer" onclick="var k=document.getElementById('pf_key');k.type=k.type==='password'?'text':'password'" aria-label="Show key">{{ icon('eye', 'sm') }}</button>
+          </div>
+          <span class="hint">For safety the saved key is never shown. Type a new one only to replace it.</span>
+          {% if pf.secured_key %}<label class="row small muted" style="gap:8px;cursor:pointer;margin-top:2px"><input type="checkbox" class="check" name="clear_key" value="1" style="width:16px;height:16px"> Remove the saved key</label>{% endif %}
+        </div>
+        <div class="field">
+          <label for="pf_name">Store name on the payment page</label>
+          <input class="input" id="pf_name" name="payfast_merchant_name" value="{{ pf.merchant_name }}" placeholder="Basit Collection">
+          <span class="hint">PayFast may still show the name registered on your merchant account.</span>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="field">
+          <label for="pf_base">Server address</label>
+          <input class="input" id="pf_base" name="public_base_url" value="{{ pf.base_url }}" placeholder="https://api.yourdomain.pk">
+          <span class="hint">PayFast sends customers back here after paying. For testing on your phone use your computer's WiFi IP (e.g. <b>http://192.168.100.7:8000</b>). When the store goes live, use your <b>https</b> domain.</span>
+          {% if 'localhost' in pf.base_url or '127.0.0.1' in pf.base_url %}<div class="alert warn" style="margin-top:6px">{{ icon('alert', 'sm') }} “localhost” won't work from a phone — payments would not be marked as paid.</div>{% endif %}
+        </div>
+        {{ switch('payment_demo_mode', pf.demo_mode, 'Demo payments', 'Only used when no PayFast keys are set — shows a fake test page instead') }}
+        {% if pf.configured and pf.mode == 'live' %}
+          <div class="alert warn">{{ icon('alert', 'sm') }} Live mode: customers will be charged real money.</div>
+        {% endif %}
+        <div class="toggle-row" style="align-items:flex-start">
+          <span class="chip-ic navy">{{ icon('refresh', 'sm') }}</span>
+          <div style="flex:1">
+            <b>Check your keys</b><span>Asks PayFast for a Rs 1 test token — nothing is charged.</span>
+            <div id="pf-result" class="small" style="margin-top:8px"></div>
+          </div>
+          <button type="button" class="btn btn-soft btn-sm" data-test-url="/admin/settings/payfast/test" data-result="#pf-result">Test connection</button>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:18px"><span class="tiny muted">Tip: save first, then press “Test connection” to check the saved keys.</span><span class="spacer"></span>
+      <button class="btn btn-primary" data-loading>{{ icon('check', 'sm') }} Save payment settings</button></div>
+  </div>
+</form>
+{% endblock %}

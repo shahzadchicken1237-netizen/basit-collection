@@ -1,0 +1,62 @@
+{% from "_macros.html" import icon with context %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice #{{ o.order_number }}</title>
+  <link rel="stylesheet" href="/admin/static/admin.css?v=1">
+  <style>
+    body { background: #EEF0F3; }
+    .inv { max-width: 760px; margin: 30px auto; background: #fff; color: #1F2933; border-radius: 20px; padding: 40px; box-shadow: var(--shadow); }
+    .inv table { width: 100%; border-collapse: collapse; margin-top: 24px; }
+    .inv th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: #6B7280; padding: 10px 0; border-bottom: 2px solid #1F3A5F; }
+    .inv td { padding: 12px 0; border-bottom: 1px solid #ECE9E4; font-size: 13px; }
+    .inv .r { text-align: right; }
+    .tot { margin-left: auto; width: 280px; margin-top: 18px; font-size: 13px; }
+    .tot div { display: flex; justify-content: space-between; padding: 5px 0; }
+    .tot .grand { border-top: 2px solid #1F3A5F; margin-top: 8px; padding-top: 10px; font-size: 18px; font-weight: 700; color: #1F3A5F; }
+    @media print { body { background: #fff; } .inv { box-shadow: none; margin: 0; max-width: none; border-radius: 0; padding: 10px; } }
+  </style>
+</head>
+<body>
+<div class="no-print" style="max-width:760px;margin:20px auto 0;display:flex;gap:10px">
+  <a class="btn btn-ghost btn-sm" href="/admin/orders/{{ o.id }}">{{ icon('arrow-l', 'sm') }} Back</a>
+  <span class="spacer"></span>
+  <button class="btn btn-primary btn-sm" onclick="window.print()">{{ icon('printer', 'sm') }} Print / Save PDF</button>
+</div>
+<div class="inv">
+  <div class="row top">
+    <div class="row"><img src="/admin/static/logo.png" alt="" style="width:52px;height:52px;border-radius:14px">
+      <div><b style="font-size:18px;color:#1F3A5F">{{ APP_NAME }}</b>
+        <div class="small muted">{% if store.support_phone %}{{ store.support_phone }}{% endif %}</div></div></div>
+    <span class="spacer"></span>
+    <div class="right"><div style="font-size:24px;font-weight:700;color:#1F3A5F">INVOICE</div>
+      <div class="small muted">#{{ o.order_number }}</div><div class="small muted">{{ o.created_at|dt('%d %B %Y') }}</div></div>
+  </div>
+
+  <div class="grid g-2" style="margin-top:30px">
+    <div><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.8px">Bill to</div>
+      <b>{{ o.customer_name }}</b><div class="small">{{ o.customer_phone }}</div>
+      <div class="small">{{ o.address }}, {{ o.city }}</div></div>
+    <div class="right"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.8px">Payment</div>
+      <b>{{ METHOD_LABEL[o.payment_method|ev] }}</b><div class="small">{{ PAYMENT_META[o.payment_status|ev][0] }}</div></div>
+  </div>
+
+  <table>
+    <thead><tr><th>Item</th><th>Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead>
+    <tbody>
+    {% for it in o.items %}
+      <tr><td><b>{{ it.product_name }}</b>{% if it.size or it.color %}<div class="tiny muted">{{ [('Size ' ~ it.size) if it.size, it.color]|select|join(' · ') }}</div>{% endif %}</td>
+        <td>{{ it.quantity }}</td><td class="r">{{ it.unit_price|rs }}</td><td class="r">{{ (it.unit_price * it.quantity)|rs }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="tot">
+    <div><span>Subtotal</span><span>{{ o.subtotal|rs }}</span></div>
+    {% if o.discount and o.discount > 0 %}<div><span>Discount ({{ o.promo_code }})</span><span>− {{ o.discount|rs }}</span></div>{% endif %}
+    <div><span>Delivery</span><span>{{ 'FREE' if not o.delivery_fee else o.delivery_fee|rs }}</span></div>
+    <div class="grand"><span>Total</span><span>{{ o.total|rs }}</span></div>
+  </div>
+  <p class="small muted center" style="margin-top:40px">Thank you for shopping with {{ APP_NAME }}! 💛</p>
+</div>
+</body>
+</html>

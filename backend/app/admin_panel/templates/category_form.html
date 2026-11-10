@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, err, switch with context %}
+{% block title %}{{ 'Add category' if is_new else c.name }}{% endblock %}
+{% block content %}
+{% set CAT_IC = {'clothing':'shirt','shoes':'truck','store':'store','men':'user','women':'user','kids':'user','grocery':'bag','household':'home','accessories':'star','bags':'bag','other':'layers'} %}
+<form method="post" data-dirty action="{{ '/admin/categories/new' if is_new else '/admin/categories/' ~ c.id }}">
+<input type="hidden" name="_csrf" value="{{ csrf }}">
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/admin/categories">Categories</a>{{ icon('chev-r', 'sm') }}<span>{{ 'New' if is_new else 'Edit' }}</span></div>
+    <h1>{{ 'Add a category' if is_new else c.name }}</h1>
+  </div>
+  <span class="spacer"></span>
+  <a class="btn btn-ghost" href="/admin/categories">Cancel</a>
+  <button class="btn btn-primary" data-loading>{{ icon('check', 'sm') }} Save category</button>
+</div>
+
+<div class="grid g-main">
+  <div class="card card-pad">
+    <div class="form-grid">
+      <div class="field full {{ 'has-err' if errors.name }}">
+        <label for="name">Name *</label>
+        <input class="input" id="name" name="name" value="{{ c.name or '' }}" placeholder="e.g. Women Shoes" required autofocus>
+        {{ err(errors, 'name') }}
+      </div>
+      <div class="field">
+        <label for="parent_id">Parent category</label>
+        <select class="select" id="parent_id" name="parent_id">
+          <option value="">— None (main category) —</option>
+          {% for pc in parents %}<option value="{{ pc.id }}" {{ 'selected' if c.parent_id == pc.id }}>{{ pc.name }}</option>{% endfor %}
+        </select>
+        <span class="hint">Choose a parent to make this a sub-category.</span>
+      </div>
+      <div class="field">
+        <label for="sort_order">Display order</label>
+        <input class="input" id="sort_order" name="sort_order" type="number" value="{{ c.sort_order or 0 }}">
+        <span class="hint">Lower numbers show first.</span>
+      </div>
+      <div class="field full">
+        <label>Icon in the app</label>
+        <div class="radio-cards" style="grid-template-columns:repeat(auto-fill,minmax(118px,1fr))">
+          {% for ic in icons %}
+          <label class="radio-card"><input type="radio" name="icon" value="{{ ic }}" {{ 'checked' if c.icon == ic }}>
+            <span class="box"><span class="chip-ic navy">{{ icon(CAT_IC.get(ic, 'layers'), 'sm') }}</span><b style="text-transform:capitalize">{{ ic }}</b></span></label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic coral">{{ icon('image', 'sm') }}</span> Image <span class="faint small">(optional)</span></div>
+      <input type="hidden" name="image_url" id="image_url" value="{{ c.image_url or '' }}">
+      <div data-uploader="single" data-input="#image_url">
+        <div class="dropzone"><div class="ic">{{ icon('upload', 'lg') }}</div><b>Upload image</b><span>Square photos look best</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp"></div>
+        <div class="single-img hide" style="aspect-ratio:1"><img src="" alt="">
+          <div class="acts"><button type="button" class="btn btn-ghost btn-sm" data-a="change">Change</button>
+            <button type="button" class="btn btn-danger btn-sm" data-a="rm">{{ icon('trash', 'sm') }}</button></div></div>
+      </div>
+    </div>
+    <div class="card card-pad">{{ switch('is_active', c.is_active, 'Show in app', 'Hidden categories are not shown to customers') }}</div>
+  </div>
+</div>
+</form>
+
+{% if not is_new %}
+<div class="card card-pad" style="margin-top:18px">
+  <div class="row wrap">
+    <span class="chip-ic red">{{ icon('trash', 'sm') }}</span>
+    <div style="flex:1"><b>Delete this category</b><div class="small muted">Only possible when no products are inside it.</div></div>
+    <form method="post" action="/admin/categories/{{ c.id }}/delete" data-confirm="Delete “{{ c.name }}”?" data-confirm-text="Sub-categories will become main categories.">
+      <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-danger">{{ icon('trash', 'sm') }} Delete</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

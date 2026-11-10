@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, thumb with context %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+{% set CAT_IC = {'clothing':'shirt','shoes':'truck','store':'store','men':'user','women':'user','kids':'user','grocery':'bag','household':'home','accessories':'star','bags':'bag'} %}
+<div class="page-head">
+  <div><h1>Categories</h1><p>Main categories appear in the app's left menu; sub-categories show inside them.</p></div>
+  <span class="spacer"></span>
+  <a class="btn btn-primary" href="/admin/categories/new">{{ icon('plus', 'sm') }} Add category</a>
+</div>
+
+{% if tree or orphans %}
+<div class="grid g-2">
+  {% for top, children in tree %}
+  <div class="card" style="{{ 'opacity:.6' if not top.is_active }}">
+    <div class="card-head">
+      {% if top.image_url %}<img class="thumb" src="{{ top.image_url }}" alt="">{% else %}<span class="chip-ic {{ ['coral','navy','green','violet','amber'][loop.index0 % 5] }}" style="width:44px;height:44px;border-radius:13px">{{ icon(CAT_IC.get(top.icon, 'layers')) }}</span>{% endif %}
+      <div style="flex:1;min-width:0">
+        <h3>{{ top.name }} {% if not top.is_active %}<span class="badge b-gray plain">Hidden</span>{% endif %}</h3>
+        <div class="sub">{{ children|length }} sub-categor{{ 'y' if children|length == 1 else 'ies' }} · {{ counts.get(top.id, 0) }} product{{ 's' if counts.get(top.id, 0) != 1 }} directly · order {{ top.sort_order }}</div>
+      </div>
+      <a class="btn btn-ghost btn-icon" href="/admin/products?category={{ top.id }}" title="View products">{{ icon('eye', 'sm') }}</a>
+      <a class="btn btn-ghost btn-icon" href="/admin/categories/{{ top.id }}" title="Edit">{{ icon('edit', 'sm') }}</a>
+    </div>
+    {% for c in children %}
+      <div class="list-item" style="{{ 'opacity:.6' if not c.is_active }}">
+        <span class="faint">↳</span>
+        {{ thumb(c.image_url, CAT_IC.get(c.icon, 'layers')) }}
+        <div style="flex:1;min-width:0"><b class="small">{{ c.name }}</b> {% if not c.is_active %}<span class="badge b-gray plain">Hidden</span>{% endif %}
+          <div class="tiny muted">{{ counts.get(c.id, 0) }} product{{ 's' if counts.get(c.id, 0) != 1 }}</div></div>
+        <a class="btn btn-ghost btn-icon btn-sm" href="/admin/products?category={{ c.id }}" title="View products">{{ icon('eye', 'sm') }}</a>
+        <a class="btn btn-ghost btn-icon btn-sm" href="/admin/categories/{{ c.id }}" title="Edit">{{ icon('edit', 'sm') }}</a>
+      </div>
+    {% endfor %}
+    <a class="list-item small" href="/admin/categories/new?parent={{ top.id }}" style="color:var(--coral);font-weight:600">{{ icon('plus', 'sm') }} Add sub-category to {{ top.name }}</a>
+  </div>
+  {% endfor %}
+  {% if orphans %}
+  <div class="card">
+    <div class="card-head"><span class="chip-ic amber">{{ icon('alert', 'sm') }}</span><h3>Without a parent</h3></div>
+    {% for c in orphans %}
+      <a class="list-item" href="/admin/categories/{{ c.id }}">{{ thumb(c.image_url, 'layers') }}<b class="small">{{ c.name }}</b></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="card">
+  <div class="empty"><div class="ic">{{ icon('layers', 'lg') }}</div><h3>No categories yet</h3>
+    <p>Create categories like “Clothing”, “Shoes” or “Grocery” to organise your products.</p>
+    <a class="btn btn-primary" href="/admin/categories/new">{{ icon('plus', 'sm') }} Add category</a></div>
+</div>
+{% endif %}
+{% endblock %}

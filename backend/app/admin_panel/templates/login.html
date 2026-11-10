@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Log in{% endblock %}
+{% block body %}
+<div class="auth">
+  <section class="auth-art">
+    <div class="row" style="gap:12px">
+      <img src="/admin/static/logo.png" alt="" style="width:46px;height:46px;border-radius:14px;background:#fff">
+      <div><b style="font-size:16px">{{ APP_NAME }}</b><div style="font-size:12px;opacity:.6">Admin Panel</div></div>
+    </div>
+    <div>
+      <h1>Run your store<br>from <em>one place.</em></h1>
+      <p style="opacity:.7;max-width:420px;margin:14px 0 30px">Manage orders, products, offers and customers — everything you change here shows up in the app instantly.</p>
+      <div class="auth-feats">
+        <div><span class="chip-ic">{{ icon('bag', 'sm') }}</span> Track and update every order</div>
+        <div><span class="chip-ic">{{ icon('image', 'sm') }}</span> Add products with drag &amp; drop photos</div>
+        <div><span class="chip-ic">{{ icon('trend', 'sm') }}</span> See your sales grow day by day</div>
+      </div>
+    </div>
+    <div style="font-size:12px;opacity:.45">© {{ APP_NAME }}</div>
+  </section>
+
+  <section class="auth-form">
+    <div class="auth-card">
+      <img src="/admin/static/logo.png" alt="" class="hide-lg" style="width:54px;height:54px;border-radius:16px;margin-bottom:18px;box-shadow:var(--shadow)">
+      <h2>Welcome back 👋</h2>
+      <p class="muted" style="margin:6px 0 26px">Log in to your admin account</p>
+
+      {% if error %}<div class="alert error" style="margin-bottom:16px">{{ icon('alert', 'sm') }} {{ error }}</div>{% endif %}
+
+      <form method="post" action="/admin/login" class="stack">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="field">
+          <label for="email">Email</label>
+          <div class="input-group"><span class="addon">{{ icon('mail', 'sm') }}</span>
+            <input class="input" id="email" name="email" type="text" value="{{ email }}" placeholder="admin@basitcollection.pk" autocomplete="username" required autofocus></div>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-group"><span class="addon">{{ icon('lock', 'sm') }}</span>
+            <input class="input" id="password" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required>
+            <button type="button" class="addon end" style="border:0;cursor:pointer" onclick="var p=document.getElementById('password');p.type=p.type==='password'?'text':'password'" aria-label="Show password">{{ icon('eye', 'sm') }}</button>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;height:48px" data-loading>Log in {{ icon('arrow-r', 'sm') }}</button>
+      </form>
+      <div class="row" style="justify-content:center;margin-top:22px">
+        <button class="btn btn-ghost btn-sm" data-theme-toggle>{{ icon('moon', 'sm') }} Dark mode</button>
+      </div>
+    </div>
+  </section>
+</div>
+<style>@media (min-width: 961px) { .hide-lg { display: none !important; } }</style>
+{% endblock %}

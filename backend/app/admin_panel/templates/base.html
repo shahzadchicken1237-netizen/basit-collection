@@ -1,0 +1,73 @@
+{% from "_macros.html" import icon with context %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf" content="{{ csrf }}">
+  <title>{% block title %}Admin{% endblock %} · {{ APP_NAME }}</title>
+  <link rel="icon" href="/admin/static/logo.png">
+  <script>try{var t=localStorage.getItem("bc-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <link rel="stylesheet" href="/admin/static/admin.css?v=2">
+</head>
+<body>
+{% block body %}
+<div class="layout">
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="/admin">
+      <img src="/admin/static/logo.png" alt="">
+      <div><b>{{ APP_NAME }}</b><span>Admin Panel</span></div>
+    </a>
+    <nav class="nav">
+      <a href="/admin" class="{{ 'active' if nav == 'dashboard' }}">{{ icon('dashboard') }} Dashboard</a>
+      <div class="nav-label">Sales</div>
+      <a href="/admin/orders" class="{{ 'active' if nav == 'orders' }}">{{ icon('bag') }} Orders
+        {% if nav_counts.orders %}<span class="count" title="Pending orders">{{ nav_counts.orders }}</span>{% endif %}</a>
+      <a href="/admin/customers" class="{{ 'active' if nav == 'customers' }}">{{ icon('users') }} Customers</a>
+      <div class="nav-label">Catalog</div>
+      <a href="/admin/products" class="{{ 'active' if nav == 'products' }}">{{ icon('shirt') }} Products</a>
+      <a href="/admin/categories" class="{{ 'active' if nav == 'categories' }}">{{ icon('layers') }} Categories</a>
+      <div class="nav-label">Marketing</div>
+      <a href="/admin/banners" class="{{ 'active' if nav == 'banners' }}">{{ icon('megaphone') }} Banners</a>
+      <a href="/admin/promos" class="{{ 'active' if nav == 'promos' }}">{{ icon('ticket') }} Promo Codes</a>
+      <div class="nav-label">Store</div>
+      <a href="/admin/settings" class="{{ 'active' if nav == 'settings' }}">{{ icon('settings') }} Settings</a>
+    </nav>
+    <div class="side-foot">
+      <div class="me">
+        <span class="avatar">{{ (admin.name or 'A')[:1]|upper }}</span>
+        <div style="min-width:0"><b>{{ admin.name }}</b><span>Administrator</span></div>
+        <form method="post" action="/admin/logout">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <button type="submit" title="Log out" aria-label="Log out">{{ icon('logout', 'sm') }}</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <div class="scrim"></div>
+
+  <div class="main">
+    <header class="topbar no-print">
+      <button class="icon-btn menu-btn" data-menu aria-label="Menu">{{ icon('menu') }}</button>
+      <form class="search" action="/admin/search" role="search">
+        {{ icon('search', 'sm') }}
+        <input id="global-search" name="q" value="{{ q if q is defined and nav == '' else '' }}" placeholder="Search orders, products, customers…" autocomplete="off">
+        <kbd>/</kbd>
+      </form>
+      <span class="spacer"></span>
+      <a class="icon-btn" href="/admin/orders?status=pending" title="Pending orders" aria-label="Pending orders">
+        {{ icon('bag') }}{% if nav_counts.orders %}<span class="dot"></span>{% endif %}
+      </a>
+      <button class="icon-btn" data-theme-toggle title="Dark / light mode" aria-label="Toggle dark mode">{{ icon('moon') }}</button>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+<div class="toasts" aria-live="polite"></div>
+<script>window.__FLASH = {{ flashes|tojson }};</script>
+<script src="/admin/static/admin.js?v=2"></script>
+</body>
+</html>

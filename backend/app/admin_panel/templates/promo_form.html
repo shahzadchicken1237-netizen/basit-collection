@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, err, switch with context %}
+{% block title %}{{ 'Create promo code' if is_new else p.code }}{% endblock %}
+{% block content %}
+{% set fixed = (p.discount_type|ev) == 'fixed' %}
+<form method="post" id="promo-form" data-dirty autocomplete="off" action="{{ '/admin/promos/new' if is_new else '/admin/promos/' ~ p.id }}">
+<input type="hidden" name="_csrf" value="{{ csrf }}">
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/admin/promos">Promo codes</a>{{ icon('chev-r', 'sm') }}<span>{{ 'New' if is_new else 'Edit' }}</span></div>
+    <h1>{{ 'Create a promo code' if is_new else p.code }}</h1>
+    {% if not is_new %}<p>Used {{ p.used_count }} time{{ 's' if p.used_count != 1 }}</p>{% endif %}
+  </div>
+  <span class="spacer"></span>
+  <a class="btn btn-ghost" href="/admin/promos">Cancel</a>
+  <button class="btn btn-primary" data-loading>{{ icon('check', 'sm') }} Save code</button>
+</div>
+
+<div class="grid g-main">
+  <div class="stack">
+    <div class="card card-pad">
+      <div class="form-grid">
+        <div class="field {{ 'has-err' if errors.code }}">
+          <label for="code">Code *</label>
+          <div class="input-group"><input class="input" id="code" name="code" value="{{ p.code or '' }}" required maxlength="40" style="text-transform:uppercase;font-weight:600;letter-spacing:1px">
+            <button type="button" class="addon end" id="gen-code" style="border:0;cursor:pointer" title="Generate random code">{{ icon('refresh', 'sm') }}</button></div>
+          {{ err(errors, 'code') }}
+        </div>
+        <div class="field">
+          <label for="description">Description</label>
+          <input class="input" id="description" name="description" value="{{ p.description or '' }}" placeholder="e.g. Rs 200 off your first order" maxlength="200">
+        </div>
+        <div class="field full">
+          <label>Discount type</label>
+          <div class="radio-cards">
+            <label class="radio-card"><input type="radio" name="discount_type" value="percent" {{ 'checked' if not fixed }}>
+              <span class="box"><span class="chip-ic coral">{{ icon('percent', 'sm') }}</span><span><b>Percentage</b><span>e.g. 20% off</span></span></span></label>
+            <label class="radio-card"><input type="radio" name="discount_type" value="fixed" {{ 'checked' if fixed }}>
+              <span class="box"><span class="chip-ic green">{{ icon('cash', 'sm') }}</span><span><b>Fixed amount</b><span>e.g. Rs 200 off</span></span></span></label>
+          </div>
+        </div>
+        <div class="field {{ 'has-err' if errors.value }}">
+          <label for="value">Discount *</label>
+          <div class="input-group"><input class="input" id="value" name="value" type="number" min="1" step="1" value="{{ p.value|int if p.value else '' }}" required><span class="addon end" id="val-addon">%</span></div>
+          {{ err(errors, 'value') }}
+        </div>
+        <div class="field" id="max-wrap">
+          <label for="max_discount">Maximum discount <span class="faint">(optional)</span></label>
+          <div class="input-group"><span class="addon">Rs</span><input class="input" id="max_discount" name="max_discount" type="number" min="0" value="{{ p.max_discount|int if p.max_discount else '' }}" placeholder="No limit"></div>
+        </div>
+        <div class="field">
+          <label for="min_order_amount">Minimum order</label>
+          <div class="input-group"><span class="addon">Rs</span><input class="input" id="min_order_amount" name="min_order_amount" type="number" min="0" value="{{ p.min_order_amount|int if p.min_order_amount else '' }}" placeholder="0"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic navy">{{ icon('shield', 'sm') }}</span> Limits &amp; validity</div>
+      <div class="form-grid">
+        <div class="field"><label for="usage_limit">Total uses allowed</label>
+          <input class="input" id="usage_limit" name="usage_limit" type="number" min="1" value="{{ p.usage_limit or '' }}" placeholder="Unlimited"></div>
+        <div class="field"><label for="per_user_limit">Uses per customer</label>
+          <input class="input" id="per_user_limit" name="per_user_limit" type="number" min="1" value="{{ p.per_user_limit or '' }}" placeholder="Unlimited"></div>
+        <div class="field"><label for="valid_from">Valid from</label>
+          <input class="input" id="valid_from" name="valid_from" type="datetime-local" value="{{ p.valid_from|dt_input }}"></div>
+        <div class="field {{ 'has-err' if errors.valid_to }}"><label for="valid_to">Valid until</label>
+          <input class="input" id="valid_to" name="valid_to" type="datetime-local" value="{{ p.valid_to|dt_input }}">{{ err(errors, 'valid_to') }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic violet">{{ icon('eye', 'sm') }}</span> Preview</div>
+      <div class="ticket">
+        <div class="l"><div><b id="t-big">0%</b><span>OFF</span></div></div>
+        <div class="r"><div class="code" id="t-code"></div><div class="small muted" id="t-desc"></div><div class="tiny muted" id="t-min" style="margin-top:6px"></div></div>
+      </div>
+    </div>
+    <div class="card card-pad">{{ switch('is_active', p.is_active, 'Active', 'Customers can use this code') }}</div>
+  </div>
+</div>
+</form>
+
+{% if not is_new %}
+<div class="card card-pad" style="margin-top:18px">
+  <div class="row wrap"><span class="chip-ic red">{{ icon('trash', 'sm') }}</span>
+    <div style="flex:1"><b>Delete this code</b><div class="small muted">Past orders keep their discount.</div></div>
+    <form method="post" action="/admin/promos/{{ p.id }}/delete" data-confirm="Delete code {{ p.code }}?" data-confirm-text="Customers won't be able to use it anymore.">
+      <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-danger">{{ icon('trash', 'sm') }} Delete</button></form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

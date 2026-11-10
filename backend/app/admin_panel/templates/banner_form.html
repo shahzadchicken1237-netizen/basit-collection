@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, err, switch with context %}
+{% block title %}{{ 'Add banner' if is_new else b.title }}{% endblock %}
+{% block content %}
+{% set link = 'product' if b.product_id else ('category' if b.category_id else ('promo' if b.promo_code else 'none')) %}
+<form method="post" id="banner-form" data-dirty autocomplete="off" action="{{ '/admin/banners/new' if is_new else '/admin/banners/' ~ b.id }}">
+<input type="hidden" name="_csrf" value="{{ csrf }}">
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/admin/banners">Banners</a>{{ icon('chev-r', 'sm') }}<span>{{ 'New' if is_new else 'Edit' }}</span></div>
+    <h1>{{ 'Add a banner' if is_new else 'Edit banner' }}</h1>
+  </div>
+  <span class="spacer"></span>
+  <a class="btn btn-ghost" href="/admin/banners">Cancel</a>
+  <button class="btn btn-primary" data-loading>{{ icon('check', 'sm') }} Save banner</button>
+</div>
+
+<div class="grid g-main">
+  <div class="stack">
+    <div class="card card-pad">
+      <div class="form-grid">
+        <div class="field full {{ 'has-err' if errors.title }}">
+          <label for="title">Title *</label>
+          <input class="input" id="title" name="title" value="{{ b.title or '' }}" placeholder="e.g. Eid Sale — 30% Off" maxlength="160" required autofocus>
+          {{ err(errors, 'title') }}
+        </div>
+        <div class="field full">
+          <label for="subtitle">Subtitle</label>
+          <input class="input" id="subtitle" name="subtitle" value="{{ b.subtitle or '' }}" placeholder="e.g. Special discount on clothing and shoes" maxlength="260">
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic coral">{{ icon('image', 'sm') }}</span> Background image <span class="faint small">(optional — a colourful gradient is used if empty)</span></div>
+      <input type="hidden" name="image_url" id="image_url" value="{{ b.image_url or '' }}">
+      <div data-uploader="single" data-input="#image_url">
+        <div class="dropzone"><div class="ic">{{ icon('upload', 'lg') }}</div><b>Upload banner image</b><span>Wide photos work best (about 2:1)</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp"></div>
+        <div class="single-img hide"><img src="" alt="">
+          <div class="acts"><button type="button" class="btn btn-ghost btn-sm" data-a="change">Change</button>
+            <button type="button" class="btn btn-danger btn-sm" data-a="rm">{{ icon('trash', 'sm') }}</button></div></div>
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic navy">{{ icon('link', 'sm') }}</span> When a customer taps the banner…</div>
+      <div class="radio-cards" style="margin-bottom:16px">
+        {% for k, label, sub, ic in [('none','Show sale items','Opens the sale list','fire'),('category','Open a category','e.g. Women Shoes','layers'),('product','Open a product','One specific item','shirt'),('promo','Copy a promo code','Customer gets a code','ticket')] %}
+        <label class="radio-card"><input type="radio" name="link" value="{{ k }}" {{ 'checked' if link == k }}>
+          <span class="box"><span class="chip-ic navy">{{ icon(ic, 'sm') }}</span><span><b>{{ label }}</b><span>{{ sub }}</span></span></span></label>
+        {% endfor %}
+      </div>
+      <div class="field {{ 'has-err' if errors.category_id }}" data-link-show="category">
+        <label for="category_id">Category</label>
+        <select class="select" id="category_id" name="category_id"><option value="">Choose…</option>
+          {% for cid, cname in categories %}<option value="{{ cid }}" {{ 'selected' if b.category_id == cid }}>{{ cname }}</option>{% endfor %}</select>
+        {{ err(errors, 'category_id') }}
+      </div>
+      <div class="field {{ 'has-err' if errors.product_id }}" data-link-show="product">
+        <label for="product_id">Product</label>
+        <select class="select" id="product_id" name="product_id"><option value="">Choose…</option>
+          {% for pid, pname in products %}<option value="{{ pid }}" {{ 'selected' if b.product_id == pid }}>{{ pname }}</option>{% endfor %}</select>
+        {{ err(errors, 'product_id') }}
+      </div>
+      <div class="field {{ 'has-err' if errors.promo_code }}" data-link-show="promo">
+        <label for="promo_code">Promo code</label>
+        <input class="input" id="promo_code" name="promo_code" value="{{ b.promo_code or '' }}" list="promo-list" placeholder="e.g. EID30" style="text-transform:uppercase">
+        <datalist id="promo-list">{% for c in promos %}<option value="{{ c }}">{% endfor %}</datalist>
+        {{ err(errors, 'promo_code') }}
+        <span class="hint">Make sure this code exists under <a class="link" href="/admin/promos" target="_blank">Promo Codes</a>.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic violet">{{ icon('mobile', 'sm') }}</span> Live preview</div>
+      <div class="phone">
+        <div class="bprev" id="bprev">
+          <img src="" alt="" class="hide"><div class="shade hide"></div>
+          <div class="txt"><span class="code hide"></span><h4></h4><p></p><span class="cta">Shop Now →</span></div>
+        </div>
+        <div style="display:flex;gap:4px;justify-content:center;margin-top:10px"><i style="width:16px;height:5px;border-radius:3px;background:#E07A5F"></i><i style="width:5px;height:5px;border-radius:3px;background:#DCD8D0"></i><i style="width:5px;height:5px;border-radius:3px;background:#DCD8D0"></i></div>
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic blue">{{ icon('calendar', 'sm') }}</span> Schedule <span class="faint small">(optional)</span></div>
+      <div class="stack">
+        <div class="field"><label for="starts_at">Starts</label><input class="input" type="datetime-local" id="starts_at" name="starts_at" value="{{ b.starts_at|dt_input }}"></div>
+        <div class="field {{ 'has-err' if errors.ends_at }}"><label for="ends_at">Ends</label><input class="input" type="datetime-local" id="ends_at" name="ends_at" value="{{ b.ends_at|dt_input }}">{{ err(errors, 'ends_at') }}</div>
+        <div class="field"><label for="sort_order">Position</label><input class="input" type="number" id="sort_order" name="sort_order" value="{{ b.sort_order or 0 }}"><span class="hint">Lower numbers show first.</span></div>
+        {{ switch('is_active', b.is_active, 'Show in app', 'Turn off to hide without deleting') }}
+      </div>
+    </div>
+  </div>
+</div>
+</form>
+
+{% if not is_new %}
+<div class="card card-pad" style="margin-top:18px">
+  <div class="row wrap"><span class="chip-ic red">{{ icon('trash', 'sm') }}</span>
+    <div style="flex:1"><b>Delete this banner</b><div class="small muted">It will disappear from the app.</div></div>
+    <form method="post" action="/admin/banners/{{ b.id }}/delete" data-confirm="Delete this banner?" data-confirm-text="It will be removed from the app's home screen.">
+      <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-danger">{{ icon('trash', 'sm') }} Delete</button></form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

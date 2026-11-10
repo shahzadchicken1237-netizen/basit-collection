@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Promo codes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Promo codes</h1><p>Discount codes customers can apply at checkout.</p></div>
+  <span class="spacer"></span>
+  <a class="btn btn-primary" href="/admin/promos/new">{{ icon('plus', 'sm') }} Create code</a>
+</div>
+
+{% if promos %}
+<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(330px,1fr))">
+  {% for p in promos %}
+  {% set expired = p.valid_to and p.valid_to < now %}{% set used_up = p.usage_limit and p.used_count >= p.usage_limit %}
+  {% set off = not p.is_active or expired or used_up %}
+  <div class="ticket {{ 'off' if off }}" data-dim>
+    <div class="l">
+      <div>{% if (p.discount_type|ev) == 'percent' %}<b>{{ p.value|int }}%</b>{% else %}<b style="font-size:18px">Rs {{ '{:,.0f}'.format(p.value|float) }}</b>{% endif %}<span>OFF</span></div>
+    </div>
+    <div class="r">
+      <div class="row">
+        <span class="code">{{ p.code }}</span>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-copy="{{ p.code }}" title="Copy" style="width:28px;height:28px">{{ icon('copy', 'sm') }}</button>
+        <span class="spacer"></span>
+        <label class="switch" title="Active"><input type="checkbox" {{ 'checked' if p.is_active }} data-toggle-url="/admin/promos/{{ p.id }}/toggle" data-msg="Code activated|Code turned off"><span class="track"></span></label>
+      </div>
+      <div class="small muted" style="margin:2px 0 8px">{{ p.description or 'No description' }}</div>
+      <div class="row wrap" style="gap:6px">
+        {% if expired %}<span class="badge b-gray">Expired</span>{% elif used_up %}<span class="badge b-gray">Used up</span>{% elif p.is_active %}<span class="badge b-green">Active</span>{% else %}<span class="badge b-gray">Off</span>{% endif %}
+        <span class="badge b-gray plain">Used {{ p.used_count }}{{ '/' ~ p.usage_limit if p.usage_limit }}</span>
+        {% if p.min_order_amount and p.min_order_amount > 0 %}<span class="badge b-gray plain">Min {{ p.min_order_amount|rs }}</span>{% endif %}
+        {% if p.valid_to %}<span class="tiny muted">till {{ p.valid_to|dt('%d %b %Y') }}</span>{% endif %}
+        <span class="spacer"></span>
+        <a class="btn btn-ghost btn-icon btn-sm" href="/admin/promos/{{ p.id }}" title="Edit">{{ icon('edit', 'sm') }}</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><div class="ic">{{ icon('ticket', 'lg') }}</div><h3>No promo codes yet</h3>
+  <p>Create codes like WELCOME200 or EID30 to give customers a discount.</p>
+  <a class="btn btn-primary" href="/admin/promos/new">{{ icon('plus', 'sm') }} Create code</a></div></div>
+{% endif %}
+{% endblock %}

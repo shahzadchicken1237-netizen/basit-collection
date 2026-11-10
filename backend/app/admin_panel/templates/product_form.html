@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, err, switch with context %}
+{% block title %}{{ 'Add product' if is_new else p.name }}{% endblock %}
+{% block content %}
+<form method="post" id="product-form" data-dirty autocomplete="off" action="{{ '/admin/products/new' if is_new else '/admin/products/' ~ p.id }}">
+<input type="hidden" name="_csrf" value="{{ csrf }}">
+
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/admin/products">Products</a>{{ icon('chev-r', 'sm') }}<span>{{ 'New' if is_new else 'Edit' }}</span></div>
+    <h1>{{ 'Add a new product' if is_new else p.name }}</h1>
+    <p>{% if is_new %}Fill in the details — fields marked * are required.{% else %}Added {{ p.created_at|dt('%d %b %Y') }}{% if sold is defined %} · <b>{{ sold }}</b> sold{% endif %}{% endif %}</p>
+  </div>
+  <span class="spacer"></span>
+  <a class="btn btn-ghost" href="/admin/products">Cancel</a>
+  {% if is_new %}<button class="btn btn-soft" name="_another" value="1" data-loading>Save &amp; add another</button>{% endif %}
+  <button class="btn btn-primary" id="save-btn" data-loading>{{ icon('check', 'sm') }} {{ 'Save product' if is_new else 'Save changes' }}</button>
+</div>
+
+{% if errors %}<div class="alert error" style="margin-bottom:16px">{{ icon('alert', 'sm') }} Please fix the highlighted fields below.</div>{% endif %}
+
+<div class="grid g-main">
+  <div class="stack">
+    {# ---------- Basic ---------- #}
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic navy">{{ icon('note', 'sm') }}</span> Basic information</div>
+      <div class="form-grid">
+        <div class="field full {{ 'has-err' if errors.name }}">
+          <label for="name">Product name *</label>
+          <input class="input" id="name" name="name" value="{{ p.name or '' }}" placeholder="e.g. Classic White Shalwar Kameez" required maxlength="200" {{ 'autofocus' if is_new }}>
+          {{ err(errors, 'name') }}
+        </div>
+        <div class="field {{ 'has-err' if errors.category_id }}">
+          <label for="category_id">Category *</label>
+          <select class="select" id="category_id" name="category_id" required>
+            <option value="">Choose a category…</option>
+            {% for cid, cname in categories %}<option value="{{ cid }}" {{ 'selected' if p.category_id == cid }}>{{ cname }}</option>{% endfor %}
+          </select>
+          {{ err(errors, 'category_id') }}
+          {% if not categories %}<span class="hint">No categories yet — <a class="link" href="/admin/categories/new">create one first</a>.</span>{% endif %}
+        </div>
+        <div class="field">
+          <label for="brand">Brand <span class="faint">(optional)</span></label>
+          <input class="input" id="brand" name="brand" value="{{ p.brand or '' }}" placeholder="e.g. Basit Collection">
+        </div>
+        <div class="field full">
+          <label for="description">Description</label>
+          <textarea class="textarea" id="description" name="description" placeholder="Fabric, fit, care instructions, what's included…">{{ p.description or '' }}</textarea>
+          <span class="hint">Shown on the product page in the app.</span>
+        </div>
+      </div>
+    </div>
+
+    {# ---------- Images ---------- #}
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic coral">{{ icon('image', 'sm') }}</span> Photos
+        <span class="spacer"></span><span class="tiny muted img-count-wrap"></span></div>
+      <input type="hidden" name="images" id="images" value="{{ (p.images or [])|join(',') }}">
+      <div data-uploader="multi" data-input="#images">
+        <div class="dropzone">
+          <div class="ic">{{ icon('upload', 'lg') }}</div>
+          <b>Drop photos here or click to upload</b>
+          <span>JPG, PNG or WEBP · up to 10 at once · big photos are resized automatically</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        </div>
+        <div class="img-grid"></div>
+        <div class="tiny muted img-count" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    {# ---------- Variants ---------- #}
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic violet">{{ icon('tag', 'sm') }}</span> Sizes &amp; colors</div>
+      <div class="stack">
+        <div class="field">
+          <label>Sizes <span class="faint">(leave empty if the product has no sizes)</span></label>
+          <input type="hidden" name="sizes" id="sizes" value="{{ (p.sizes or [])|join(',') }}">
+          <div data-tags="#sizes">
+            <div class="tags"><input placeholder="Type a size and press Enter"></div>
+            <div class="presets" style="margin-top:8px">
+              <span class="tiny muted" style="align-self:center">Quick add:</span>
+              <button type="button" class="preset" data-preset="S,M,L,XL">S M L XL</button>
+              <button type="button" class="preset" data-preset="XS,S,M,L,XL,XXL">XS – XXL</button>
+              <button type="button" class="preset" data-preset="39,40,41,42,43,44">Shoes 39–44</button>
+              <button type="button" class="preset" data-preset="36,37,38,39,40">Shoes 36–40</button>
+              <button type="button" class="preset" data-preset="2-3Y,4-5Y,6-7Y,8-9Y">Kids</button>
+              <button type="button" class="preset" data-clear style="border-style:solid">Clear</button>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Colors <span class="faint">(leave empty if there's only one)</span></label>
+          <input type="hidden" name="colors" id="colors" value="{{ (p.colors or [])|join(',') }}">
+          <div data-tags="#colors" data-kind="color">
+            <div class="tags"><input placeholder="Type a color and press Enter"></div>
+            <div class="presets" style="margin-top:8px;align-items:center">
+              <span class="tiny muted">Pick:</span>
+              {% for c, hex in [('Black','#1E1E1E'),('White','#FFFFFF'),('Navy','#1F3A5F'),('Grey','#9AA0A6'),('Beige','#E3D3B6'),('Brown','#8B5A2B'),('Maroon','#7B1E2B'),('Red','#D64545'),('Pink','#F4A6C0'),('Mint','#A8E6CF'),('Green','#2E7D5B'),('Sky Blue','#7EC8F0'),('Blue','#2F6FDB'),('Mustard','#D4A017'),('Gold','#D4AF37'),('Purple','#7E57C2')] %}
+                <button type="button" class="color-dot" data-add="{{ c }}" title="{{ c }}" style="background:{{ hex }}"></button>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ---------- Right column ---------- #}
+  <div class="stack">
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic green">{{ icon('eye', 'sm') }}</span> Visibility</div>
+      <div class="stack">
+        {{ switch('is_active', p.is_active, 'Show in app', 'Customers can see and buy it') }}
+        {{ switch('is_featured', p.is_featured, 'Featured', 'Shown in “Featured” on the home screen') }}
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic coral">{{ icon('wallet', 'sm') }}</span> Pricing</div>
+      <div class="stack">
+        <div class="field {{ 'has-err' if errors.price }}">
+          <label for="price">Price *</label>
+          <div class="input-group"><span class="addon">Rs</span><input class="input" id="price" name="price" type="number" min="1" step="1" value="{{ p.price|int if p.price else '' }}" placeholder="0" required></div>
+          {{ err(errors, 'price') }}
+        </div>
+        <div class="field {{ 'has-err' if errors.sale_price }}">
+          <label for="sale_price">Sale price <span class="faint">(optional)</span></label>
+          <div class="input-group"><span class="addon">Rs</span><input class="input" id="sale_price" name="sale_price" type="number" min="0" step="1" value="{{ p.sale_price|int if p.sale_price else '' }}" placeholder="Leave empty for no sale"></div>
+          {{ err(errors, 'sale_price') }}
+          <div id="sale-info" class="small hide" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"></div>
+        </div>
+        <div class="field" id="sale-end-wrap">
+          <label for="sale_ends_at">Sale ends <span class="faint">(optional)</span></label>
+          <input class="input" id="sale_ends_at" name="sale_ends_at" type="datetime-local" value="{{ p.sale_ends_at|dt_input }}">
+          <span class="hint">Leave empty to keep the sale until you remove it.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <div class="section-title"><span class="chip-ic blue">{{ icon('box', 'sm') }}</span> Inventory</div>
+      <div class="field">
+        <label for="stock">Quantity in stock</label>
+        <div class="input-group"><input class="input" id="stock" name="stock" type="number" min="0" step="1" value="{{ p.stock if p.stock is not none else 0 }}"><span class="addon end">pcs</span></div>
+        <span class="hint">Stock goes down automatically when someone orders, and back up if an order is cancelled.</span>
+      </div>
+    </div>
+
+    <div class="tiny muted center">Tip: press <b>Ctrl + S</b> to save</div>
+  </div>
+</div>
+</form>
+
+{% if not is_new %}
+<div class="card card-pad" style="margin-top:18px;border-color:var(--red-bg)">
+  <div class="row wrap">
+    <span class="chip-ic red">{{ icon('trash', 'sm') }}</span>
+    <div style="flex:1"><b>Delete this product</b><div class="small muted">It will be removed from the app. Past orders keep their details.</div></div>
+    <form method="post" action="/admin/products/{{ p.id }}/delete" data-confirm="Delete “{{ p.name }}”?" data-confirm-text="This cannot be undone. Past orders keep their details.">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <button class="btn btn-danger">{{ icon('trash', 'sm') }} Delete product</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}{{ code }}{% endblock %}
+{% block body %}
+<div style="min-height:100vh;display:grid;place-items:center;padding:24px">
+  <div class="card card-pad center" style="max-width:420px;width:100%;padding:36px">
+    <div class="empty" style="padding:0">
+      <div class="ic">{{ icon('alert' if code != 404 else 'search', 'lg') }}</div>
+      <h3 style="font-size:20px">{{ 'Page not found' if code == 404 else 'Something went wrong' }}</h3>
+      <p>{{ message }}</p>
+      <div class="row" style="justify-content:center">
+        <button class="btn btn-ghost" onclick="history.back()">{{ icon('arrow-l', 'sm') }} Go back</button>
+        <a class="btn btn-primary" href="/admin">Dashboard</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

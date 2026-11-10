@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status, pay_status, thumb with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<section class="hero" style="margin:6px 0 22px">
+  <div class="row wrap" style="align-items:flex-start">
+    <div>
+      <div style="font-size:12.5px;opacity:.65">{{ today.strftime('%A, %d %B %Y') }}</div>
+      <h2 style="margin-top:4px">{{ greeting }}, {{ admin.name.split()[0] }} 👋</h2>
+      <p>{% if stats.pending_orders %}You have <b>{{ stats.pending_orders }}</b> new order{{ 's' if stats.pending_orders != 1 }} waiting for confirmation.{% else %}All caught up — no orders waiting right now.{% endif %}</p>
+    </div>
+    <span class="spacer"></span>
+    <div class="row wrap">
+      <a class="btn btn-primary" href="/admin/products/new">{{ icon('plus', 'sm') }} Add product</a>
+      {% if stats.pending_orders %}<a class="btn" style="background:rgba(255,255,255,.12);color:#fff" href="/admin/orders?status=pending">{{ icon('bag', 'sm') }} Review orders</a>{% endif %}
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div><b>{{ stats.today_sales|rs }}</b><span>Today's sales</span></div>
+    <div><b>{{ stats.today_orders }}</b><span>Orders today</span></div>
+    <div><b>{{ stats.to_ship }}</b><span>To pack &amp; ship</span></div>
+  </div>
+</section>
+
+{% set ys = stats.yesterday_sales|float %}{% set ts = stats.today_sales|float %}
+<div class="grid g-4" style="margin-bottom:18px">
+  <div class="card stat">
+    <span class="chip-ic coral">{{ icon('wallet', 'sm') }}</span>
+    <div class="label">Total sales</div>
+    <div class="value">{{ stats.total_sales|rs }}</div>
+    <div class="foot">{{ stats.received|rs }} received</div>
+  </div>
+  <div class="card stat">
+    <span class="chip-ic navy">{{ icon('bag', 'sm') }}</span>
+    <div class="label">Total orders</div>
+    <div class="value">{{ stats.orders_total }}</div>
+    <div class="foot">
+      {% if ys > 0 %}{% set ch = ((ts - ys) / ys * 100)|round|int %}
+        <span class="trend {{ 'up' if ch >= 0 else 'down' }}">{{ '↑' if ch >= 0 else '↓' }} {{ ch|abs }}%</span> sales vs yesterday
+      {% else %}{{ stats.pending_orders }} pending{% endif %}
+    </div>
+  </div>
+  <div class="card stat">
+    <span class="chip-ic green">{{ icon('users', 'sm') }}</span>
+    <div class="label">Customers</div>
+    <div class="value">{{ stats.customers }}</div>
+    <div class="foot">{% if stats.new_customers %}<span class="trend up">+{{ stats.new_customers }}</span> this week{% else %}No new sign-ups this week{% endif %}</div>
+  </div>
+  <div class="card stat">
+    <span class="chip-ic violet">{{ icon('shirt', 'sm') }}</span>
+    <div class="label">Live products</div>
+    <div class="value">{{ stats.products }}</div>
+    <div class="foot">{% if stats.out_of_stock %}<a class="link" href="/admin/products?filter=out">{{ stats.out_of_stock }} out of stock</a>{% else %}All in stock{% endif %}</div>
+  </div>
+</div>
+
+<div class="grid g-main" style="margin-bottom:18px">
+  <div class="card">
+    <div class="card-head">
+      <span class="chip-ic coral">{{ icon('trend', 'sm') }}</span>
+      <div><h3>Sales overview</h3><div class="sub">Last 14 days</div></div>
+      <span class="spacer"></span>
+      <div class="legend hide-sm"><span><i style="background:var(--coral)"></i>Sales</span><span><i style="background:var(--navy-2)"></i>Orders</span></div>
+    </div>
+    <div class="card-body"><div class="chart" data-chart='{{ chart|tojson }}'></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><span class="chip-ic navy">{{ icon('bag', 'sm') }}</span><h3>Orders by status</h3></div>
+    <div class="card-body">
+      {% set colors = {'pending':'#D99A1E','confirmed':'#2F6FDB','processing':'#7E57C2','shipped':'#3D5A80','delivered':'#2E7D5B','cancelled':'#D64545'} %}
+      {% set parts = [] %}{% for k, c in colors.items() %}{% set _ = parts.append({'v': status_counts.get(k, 0), 'c': c}) %}{% endfor %}
+      <div class="row" style="gap:20px;align-items:center;flex-wrap:wrap;justify-content:center">
+        <div data-donut='{{ parts|tojson }}'></div>
+        <div class="donut-legend" style="flex:1;min-width:140px">
+          {% for k, c in colors.items() %}
+          <a href="/admin/orders?status={{ k }}" style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 0">
+            <i style="width:10px;height:10px;border-radius:3px;background:{{ c }}"></i>{{ STATUS_META[k][0] }}
+            <span class="spacer"></span><b>{{ status_counts.get(k, 0) }}</b></a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid g-main">
+  <div class="card">
+    <div class="card-head">
+      <span class="chip-ic blue">{{ icon('receipt', 'sm') }}</span><h3>Recent orders</h3>
+      <span class="spacer"></span><a class="link small" href="/admin/orders">View all →</a>
+    </div>
+    {% if recent %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Order</th><th>Customer</th><th class="hide-sm">Items</th><th>Total</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for o in recent %}
+        <tr class="clickable" data-href="/admin/orders/{{ o.id }}">
+          <td><b>#{{ o.order_number }}</b><div class="tiny muted">{{ o.created_at|ago }}</div></td>
+          <td>{{ o.customer_name }}<div class="tiny muted">{{ o.city }}</div></td>
+          <td class="hide-sm"><div class="stack-thumbs">
+            {% for it in o.items[:3] %}{% if it.image %}<img src="{{ it.image }}" alt="">{% else %}<span class="more" style="background:var(--surface-2);color:var(--faint)">{{ icon('image', 'sm') }}</span>{% endif %}{% endfor %}
+            {% if o.items|length > 3 %}<span class="more">+{{ o.items|length - 3 }}</span>{% endif %}
+          </div></td>
+          <td class="nowrap bold">{{ o.total|rs }}</td>
+          <td>{{ status(o.status) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+      <div class="empty"><div class="ic">{{ icon('bag', 'lg') }}</div><h3>No orders yet</h3><p>New orders from the app will show up here.</p></div>
+    {% endif %}
+  </div>
+
+  <div class="stack" style="--gap:18px">
+    <div class="card">
+      <div class="card-head"><span class="chip-ic amber">{{ icon('star', 'sm') }}</span><h3>Top selling</h3></div>
+      {% if top %}
+        {% set maxq = top[0][1] or 1 %}
+        {% for name, qty, amount, img in top %}
+        <div class="list-item">
+          {{ thumb(img) }}
+          <div style="flex:1;min-width:0">
+            <div class="bold small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ name }}</div>
+            <div class="progress" style="margin-top:6px"><i style="width:{{ (qty / maxq * 100)|round }}%"></i></div>
+          </div>
+          <div class="right"><b class="small">{{ qty }} sold</b><div class="tiny muted">{{ amount|rs }}</div></div>
+        </div>
+        {% endfor %}
+      {% else %}<div class="card-body muted small">Sales will appear here once orders come in.</div>{% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="chip-ic red">{{ icon('alert', 'sm') }}</span><h3>Low stock</h3>
+        <span class="spacer"></span><a class="link small" href="/admin/products?filter=low">View all →</a></div>
+      {% for p in low_stock %}
+        <a class="list-item" href="/admin/products/{{ p.id }}">
+          {{ thumb(p.images[0] if p.images else None, 'shirt') }}
+          <div style="flex:1;min-width:0"><div class="bold small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</div>
+            <div class="tiny muted">{{ p.final_price|rs }}</div></div>
+          <span class="badge {{ 'b-red' if p.stock <= 0 else 'b-amber' }}">{{ 'Out' if p.stock <= 0 else p.stock ~ ' left' }}</span>
+        </a>
+      {% else %}
+        <div class="card-body row small" style="color:var(--green)">{{ icon('check-circle', 'sm') }} Every product is well stocked.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

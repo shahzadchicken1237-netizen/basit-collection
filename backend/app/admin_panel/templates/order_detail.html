@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status, pay_status, method, thumb with context %}
+{% block title %}Order #{{ o.order_number }}{% endblock %}
+{% block content %}
+{% set st = o.status|ev %}{% set ps = o.payment_status|ev %}{% set cur = flow.index(st) if st in flow else -1 %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/admin/orders">Orders</a>{{ icon('chev-r', 'sm') }}<span>#{{ o.order_number }}</span></div>
+    <h1 class="row" style="gap:12px">#{{ o.order_number }} {{ status(o.status) }}</h1>
+    <p>Placed {{ o.created_at|dt }} · {{ o.created_at|ago }}</p>
+  </div>
+  <span class="spacer"></span>
+  <button class="btn btn-ghost btn-sm" data-copy="{{ o.order_number }}">{{ icon('copy', 'sm') }} Copy #</button>
+  <a class="btn btn-ghost btn-sm" href="/admin/orders/{{ o.id }}/invoice" target="_blank">{{ icon('printer', 'sm') }} Invoice</a>
+</div>
+
+{# ---------- Status progress ---------- #}
+<div class="card card-pad" style="margin-bottom:18px">
+  {% if st == 'cancelled' %}
+    <div class="row"><span class="chip-ic red">{{ icon('ban', 'sm') }}</span>
+      <div><b>This order was cancelled</b><div class="small muted">Items were returned to stock{% if o.promo_code %} and the promo use was refunded{% endif %}.</div></div></div>
+  {% else %}
+    {% set steps = [('pending','Placed','receipt'),('confirmed','Confirmed','check-circle'),('processing','Packed','box'),('shipped','Shipped','truck'),('delivered','Delivered','home')] %}
+    <div class="steps">
+      {% for key, label, ic in steps %}
+        <div class="step {{ 'done' if loop.index0 <= cur }} {{ 'cur' if loop.index0 == cur }}">
+          <div class="c">{{ icon('check' if loop.index0 < cur else ic, 'sm') }}</div>
+          <b>{{ label }}</b>
+          {% if loop.index0 == cur + 1 %}
+            <form method="post" action="/admin/orders/{{ o.id }}/status">
+              <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="status" value="{{ key }}">
+              <button class="btn btn-primary btn-sm" data-loading>Mark {{ label|lower }}</button>
+            </form>
+          {% elif loop.index0 > cur %}<span>Next</span>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% if st == 'pending' %}
+      <div class="alert info" style="margin-top:16px">{{ icon('phone', 'sm') }} Call {{ o.customer_name.split()[0] }} on <b>{{ o.customer_phone }}</b> to confirm the order, then press “Mark confirmed”.</div>
+    {% endif %}
+  {% endif %}
+</div>
+
+<div class="grid g-main">
+  <div class="stack">
+    {# ---------- Items ---------- #}
+    <div class="card">
+      <div class="card-head"><span class="chip-ic coral">{{ icon('bag', 'sm') }}</span><h3>Items</h3>
+        <span class="sub">· {{ o.items|sum(attribute='quantity') }} pcs</span></div>
+      {% for it in o.items %}
+      <div class="list-item">
+        {{ thumb(it.image) }}
+        <div style="flex:1;min-width:0">
+          {% if it.product_id %}<a class="bold small" href="/admin/products/{{ it.product_id }}">{{ it.product_name }}</a>{% else %}<b class="small">{{ it.product_name }}</b>{% endif %}
+          <div class="row wrap" style="gap:6px;margin-top:4px">
+            {% if it.size %}<span class="badge b-gray plain">Size {{ it.size }}</span>{% endif %}
+            {% if it.color %}<span class="badge b-gray plain">{{ it.color }}</span>{% endif %}
+            <span class="tiny muted">{{ it.unit_price|rs }} × {{ it.quantity }}</span>
+          </div>
+        </div>
+        <b class="nowrap">{{ (it.unit_price * it.quantity)|rs }}</b>
+      </div>
+      {% endfor %}
+      <div class="card-body" style="border-top:1px solid var(--border)">
+        <dl class="kv">
+          <dt>Subtotal</dt><dd>{{ o.subtotal|rs }}</dd>
+          {% if o.discount and o.discount > 0 %}<dt>Discount <span class="badge b-green plain">{{ o.promo_code }}</span></dt><dd style="color:var(--green)">− {{ o.discount|rs }}</dd>{% endif %}
+          <dt>Delivery</dt><dd>{{ 'FREE' if not o.delivery_fee else o.delivery_fee|rs }}</dd>
+        </dl>
+        <div class="dashed"></div>
+        <div class="row"><b>Total</b><span class="spacer"></span><b style="font-size:20px">{{ o.total|rs }}</b></div>
+      </div>
+    </div>
+
+    {# ---------- Notes ---------- #}
+    <div class="card">
+      <div class="card-head"><span class="chip-ic amber">{{ icon('note', 'sm') }}</span><h3>Notes</h3><span class="sub">Customer's note or your own internal note</span></div>
+      <form class="card-body" method="post" action="/admin/orders/{{ o.id }}/notes">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <textarea class="textarea" name="notes" placeholder="e.g. Customer asked for evening delivery…">{{ o.notes or '' }}</textarea>
+        <div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn btn-soft btn-sm" data-loading>{{ icon('check', 'sm') }} Save note</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="stack">
+    {# ---------- Customer ---------- #}
+    <div class="card">
+      <div class="card-head"><span class="chip-ic navy">{{ icon('user', 'sm') }}</span><h3>Customer</h3>
+        <span class="spacer"></span>{% if o.user and not o.user.is_admin %}<a class="link small" href="/admin/customers/{{ o.user_id }}">Profile →</a>{% endif %}</div>
+      <div class="card-body">
+        <div class="row" style="margin-bottom:14px">
+          <span class="avatar navy">{{ o.customer_name[:1]|upper }}</span>
+          <div><b>{{ o.customer_name }}</b><div class="tiny muted">{{ customer_orders }} order{{ 's' if customer_orders != 1 }} in total</div></div>
+        </div>
+        <div class="stack" style="font-size:13px">
+          <div class="row">{{ icon('phone', 'sm') }}<a href="tel:{{ o.customer_phone }}">{{ o.customer_phone }}</a>
+            <span class="spacer"></span>
+            <a class="btn btn-ghost btn-sm" href="https://wa.me/{{ o.customer_phone|wa }}" target="_blank" rel="noopener">{{ icon('chat', 'sm') }} WhatsApp</a></div>
+          {% if o.customer_email %}<div class="row">{{ icon('mail', 'sm') }}<span>{{ o.customer_email }}</span></div>{% endif %}
+          <div class="row top">{{ icon('pin', 'sm') }}<span>{{ o.address }}<br><b>{{ o.city }}</b></span></div>
+        </div>
+      </div>
+    </div>
+
+    {# ---------- Payment ---------- #}
+    <div class="card">
+      <div class="card-head"><span class="chip-ic green">{{ icon('wallet', 'sm') }}</span><h3>Payment</h3><span class="spacer"></span>{{ pay_status(o.payment_status) }}</div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt>Method</dt><dd>{{ METHOD_LABEL[o.payment_method|ev] }}</dd>
+          {% if o.transaction_id %}<dt>Transaction</dt><dd class="small">{{ o.transaction_id }}</dd>{% endif %}
+          <dt>Amount</dt><dd><b>{{ o.total|rs }}</b></dd>
+        </dl>
+        {% if st != 'cancelled' %}
+        <form method="post" action="/admin/orders/{{ o.id }}/payment" class="row" style="margin-top:14px">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <select class="select" name="payment_status" style="height:38px">
+            {% for k, v in PAYMENT_META.items() %}<option value="{{ k }}" {{ 'selected' if ps == k }}>{{ v[0] }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-soft btn-sm" data-loading>Update</button>
+        </form>
+        {% if (o.payment_method|ev) == 'cod' and ps == 'pending' %}<div class="tiny muted" style="margin-top:8px">COD is marked “Paid” automatically when you mark the order delivered.</div>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    {# ---------- Danger ---------- #}
+    {% if st not in ['cancelled', 'delivered'] %}
+    <div class="card card-pad">
+      <div class="row top">
+        <span class="chip-ic red">{{ icon('ban', 'sm') }}</span>
+        <div style="flex:1"><b class="small">Cancel order</b><div class="tiny muted">Items go back to stock. This cannot be undone.</div></div>
+      </div>
+      <form method="post" action="/admin/orders/{{ o.id }}/status" data-confirm="Cancel order #{{ o.order_number }}?" data-confirm-text="All items will be returned to stock. This cannot be undone." data-confirm-yes="Yes, cancel order" style="margin-top:12px">
+        <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="status" value="cancelled">
+        <button class="btn btn-danger btn-sm" style="width:100%">Cancel this order</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
