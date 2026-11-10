@@ -2,7 +2,14 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "App (asal phone - WiFi)",
+      "name": "App (live server)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "app",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "App (local backend - WiFi)",
       "type": "dart",
       "request": "launch",
       "cwd": "app",
@@ -10,11 +17,12 @@
       "args": ["--dart-define=API_URL=http://192.168.100.7:8000"]
     },
     {
-      "name": "App (emulator)",
+      "name": "App (local backend - emulator)",
       "type": "dart",
       "request": "launch",
       "cwd": "app",
-      "program": "lib/main.dart"
+      "program": "lib/main.dart",
+      "args": ["--dart-define=API_URL=http://10.0.2.2:8000"]
     }
   ]
 }

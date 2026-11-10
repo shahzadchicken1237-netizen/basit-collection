@@ -1,15 +1,15 @@
 /// Backend ka address.
 ///
-/// - Android emulator:      http://10.0.2.2:8000   (default)
-/// - Asal phone (same WiFi): http://<computer-ka-IP>:8000   e.g. http://192.168.1.5:8000
-/// - Live server:            https://api.basitcollection.pk
+/// - Live server (default):  https://basit-collection-api.onrender.com
+/// - Local backend, asal phone (same WiFi): http://<computer-ka-IP>:8000
+/// - Local backend, Android emulator:       http://10.0.2.2:8000
 ///
 /// Run karte waqt badal sakte hain:
-///   flutter run --dart-define=API_URL=http://192.168.1.5:8000
+///   flutter run --dart-define=API_URL=http://192.168.100.7:8000
 class Config {
   static const String apiUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'http://10.0.2.2:8000',
+    defaultValue: 'https://basit-collection-api.onrender.com',
   );
 
   static const String appName = 'Basit Collection';
