@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
+import '../brand.dart';
 import '../config.dart';
 import '../models.dart';
 import '../state/auth_provider.dart';
@@ -167,7 +169,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _tile(Icons.call_rounded, 'Call us', phone, const Color(0xFF5B8BD0),
                           () => _open(Uri(scheme: 'tel', path: phone))),
                     _tile(Icons.privacy_tip_rounded, 'Privacy Policy', 'How we protect your data', const Color(0xFF7E57C2),
-                        () => _open(Uri.parse('${Config.apiUrl}/privacy-policy'))),
+                        () => _open(Uri.parse('${Config.apiUrl}/privacy-policy${isBasitMart ? '?app=basitmart' : ''}'))),
                   ]),
                   if (user != null)
                     _group('Account', [
@@ -175,10 +177,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _tile(Icons.delete_forever_rounded, 'Delete Account', null, AppColors.sale, _deleteAccount, danger: true),
                     ]),
                   const SizedBox(height: 6),
-                  const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    BrandLogo(size: 22),
-                    SizedBox(width: 8),
-                    Text('Basit Collection · v1.0.0', style: TextStyle(color: AppColors.muted, fontSize: 11.5)),
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const BrandLogo(size: 22),
+                    const SizedBox(width: 8),
+                    // Version pubspec.yaml se khud aata hai (har release par badalne ki zaroorat nahi)
+                    FutureBuilder<PackageInfo>(
+                      future: PackageInfo.fromPlatform(),
+                      builder: (_, snap) => Text(
+                        '${Config.appName}${snap.hasData ? ' · v${snap.data!.version}' : ''}',
+                        style: const TextStyle(color: AppColors.muted, fontSize: 11.5),
+                      ),
+                    ),
                   ]),
                 ]),
               ),
@@ -202,7 +211,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF0F2036), AppColors.navy, Color(0xFF3D5A80)],
+            colors: [AppColors.navyDeep, AppColors.navy, AppColors.navy2],
           ),
         ),
         child: Stack(children: [

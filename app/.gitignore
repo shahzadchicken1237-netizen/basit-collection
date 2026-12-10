@@ -43,3 +43,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Signing secrets (kabhi git par upload na karein)
+android/key.properties
+*.jks
+*.keystore
+
+# Basit Mart ki signing key (kabhi git par upload na karein)
+android/key-*.properties

@@ -41,8 +41,8 @@ class _LogoPainter extends CustomPainter {
   _LogoPainter({required this.onDark});
   final bool onDark;
 
-  static const _navyDark = Color(0xFF142842);
-  static const _navyLight = Color(0xFF3D5A80);
+  static const _navyDark = AppColors.navyDark;
+  static const _navyLight = AppColors.navy2;
 
   @override
   void paint(Canvas canvas, Size size) {

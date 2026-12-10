@@ -10,8 +10,8 @@ import 'product_list_screen.dart';
 
 /// Har category ka apna rang (hero card aur icons ke liye).
 const _palettes = [
-  (bg: Color(0xFFDDE7F5), fg: AppColors.navy, grad: [Color(0xFF142842), Color(0xFF3D5A80)]),
-  (bg: Color(0xFFFFE3D9), fg: AppColors.coral, grad: [Color(0xFFE07A5F), Color(0xFFF2A65A)]),
+  (bg: AppColors.navyLight, fg: AppColors.navy, grad: [AppColors.navyDark, AppColors.navy2]),
+  (bg: AppColors.coralLight, fg: AppColors.coral, grad: [AppColors.coral, AppColors.coral2]),
   (bg: Color(0xFFDDF1E6), fg: AppColors.success, grad: [Color(0xFF2E7D5B), Color(0xFF5BB58A)]),
   (bg: Color(0xFFEDE3F8), fg: Color(0xFF7E57C2), grad: [Color(0xFF6A43B0), Color(0xFF9C7BD8)]),
   (bg: Color(0xFFFFF1D1), fg: Color(0xFFD99A1E), grad: [Color(0xFFC98712), Color(0xFFF2C14E)]),

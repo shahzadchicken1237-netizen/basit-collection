@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../brand.dart';
 import '../api.dart';
 import '../models.dart';
 import '../state/auth_provider.dart';
@@ -30,13 +31,29 @@ class _HomeScreenState extends State<HomeScreen> {
   HomeData? _data;
   String? _error;
 
+  /// Load 6 second se lamba ho jaye (free server jaag raha ho) to tasalli ka message
+  bool _slow = false;
+  Timer? _slowTimer;
+
   @override
   void initState() {
     super.initState();
     _load();
   }
 
+  @override
+  void dispose() {
+    _slowTimer?.cancel();
+    super.dispose();
+  }
+
   Future<void> _load() async {
+    _slowTimer?.cancel();
+    if (_data == null) {
+      _slowTimer = Timer(const Duration(seconds: 6), () {
+        if (mounted && _data == null && _error == null) setState(() => _slow = true);
+      });
+    }
     try {
       final d = await Api.instance.home();
       if (mounted) {
@@ -47,6 +64,9 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
+    } finally {
+      _slowTimer?.cancel();
+      if (mounted && _slow) setState(() => _slow = false);
     }
   }
 
@@ -75,7 +95,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         _load();
                       },
                     )
-                  : const HomeSkeleton(),
+                  : Stack(children: [
+                      const HomeSkeleton(),
+                      if (_slow) const _WakingBanner(),
+                    ]),
             )
           : RefreshIndicator(
               color: AppColors.coral,
@@ -158,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Text('$_greeting 👋', style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
                     Text(
-                      first.isEmpty ? 'Basit Collection' : first,
+                      first.isEmpty ? Brand.name : first,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.navy, height: 1.25),
@@ -261,8 +284,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _categories(List<Category> cats) {
     const palettes = [
-      [Color(0xFFFFE3D9), AppColors.coral],
-      [Color(0xFFDDE7F5), AppColors.navy],
+      [AppColors.coralLight, AppColors.coral],
+      [AppColors.navyLight, AppColors.navy],
       [Color(0xFFDDF1E6), AppColors.success],
       [Color(0xFFFFF1D1), Color(0xFFD99A1E)],
       [Color(0xFFEDE3F8), Color(0xFF7E57C2)],
@@ -405,8 +428,8 @@ class _BannerCarouselState extends State<_BannerCarousel> {
   Timer? _timer;
 
   static const _gradients = [
-    LinearGradient(colors: [Color(0xFF142842), Color(0xFF3D5A80)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-    LinearGradient(colors: [Color(0xFFE07A5F), Color(0xFFF2A65A)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+    LinearGradient(colors: [AppColors.navyDark, AppColors.navy2], begin: Alignment.topLeft, end: Alignment.bottomRight),
+    LinearGradient(colors: [AppColors.coral, AppColors.coral2], begin: Alignment.topLeft, end: Alignment.bottomRight),
     LinearGradient(colors: [Color(0xFF2E7D5B), Color(0xFF5BB58A)], begin: Alignment.topLeft, end: Alignment.bottomRight),
   ];
   static const _icons = [Icons.shopping_bag_rounded, Icons.local_shipping_rounded, Icons.card_giftcard_rounded];
@@ -564,5 +587,37 @@ class _BannerCarouselState extends State<_BannerCarousel> {
           ),
         ),
     ]);
+  }
+}
+
+/// "Store tayyar ho raha hai" — jab server jaagne mein waqt le.
+class _WakingBanner extends StatelessWidget {
+  const _WakingBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: 20,
+      right: 20,
+      bottom: 24,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.navy,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 8))],
+        ),
+        child: const Row(children: [
+          SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.coral)),
+          SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              'Getting the store ready… this can take a few seconds.',
+              style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+            ),
+          ),
+        ]),
+      ),
+    );
   }
 }

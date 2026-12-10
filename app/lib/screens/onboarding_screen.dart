@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../brand.dart';
 import '../theme.dart';
 import '../widgets/brand_logo.dart';
 import 'login_screen.dart';
@@ -43,10 +44,10 @@ const _pages = [
     icon: Icons.checkroom_rounded,
     title: 'Everything in ',
     highlight: 'one place',
-    text: 'Clothing, shoes and everyday essentials — all at Basit Collection, at the best prices.',
+    text: 'Clothing, shoes and everyday essentials — all at ${Brand.name}, at the best prices.',
     color: AppColors.navy,
-    colorEnd: Color(0xFF4A6FA5),
-    bg: Color(0xFFE9EFF7),
+    colorEnd: AppColors.navy2,
+    bg: AppColors.navyLight,
     chips: [_Chip(Icons.auto_awesome_rounded, 'New Arrivals'), _Chip(Icons.local_offer_rounded, 'Up to 50% OFF')],
   ),
   _OnboardPage(
@@ -55,8 +56,8 @@ const _pages = [
     highlight: 'your door',
     text: 'Add what you love to your cart, place your order and get it delivered straight to your doorstep.',
     color: AppColors.coral,
-    colorEnd: Color(0xFFF2A65A),
-    bg: Color(0xFFFDEDE6),
+    colorEnd: AppColors.coral2,
+    bg: AppColors.coralLight,
     chips: [_Chip(Icons.bolt_rounded, 'Fast Delivery'), _Chip(Icons.location_on_rounded, 'Track Orders')],
   ),
   _OnboardPage(
@@ -141,7 +142,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                             const BrandLogo(size: 38),
                             const SizedBox(width: 10),
                             const Text(
-                              'Basit Collection',
+                              Brand.name,
                               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AppColors.navy),
                             ),
                             const Spacer(),

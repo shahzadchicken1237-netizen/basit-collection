@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -51,15 +51,33 @@ def health():
 
 
 LEGAL = """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title} - Basit Collection</title><style>body{{font-family:sans-serif;max-width:760px;margin:auto;padding:24px;
-line-height:1.6;color:#1F2933}}h1{{color:#1F3A5F}}</style></head><body>{body}</body></html>"""
+<title>{title} - {store}</title><style>body{{font-family:sans-serif;max-width:760px;margin:auto;padding:24px;
+line-height:1.6;color:#1F2933}}h1{{color:{color}}}</style></head><body>{body}</body></html>"""
+
+# Ek backend, do apps. Page ke link mein ?app=basitmart ho to Basit Mart ka naam/rang,
+# warna Basit Collection (purane links bilkul waise hi chalte hain).
+APP_BRANDS = {
+    "basit": ("Basit Collection", "#1F3A5F"),
+    "basitmart": ("Basit Mart", "#1A1A1A"),
+}
+
+
+def _brand(app_id: str | None) -> tuple[str, str, str]:
+    """(store ka naam, heading ka rang, links mein lagane wala ?app=...)"""
+    key = (app_id or "").strip().lower()
+    if key in APP_BRANDS and key != "basit":
+        name, color = APP_BRANDS[key]
+        return name, color, f"?app={key}"
+    name, color = APP_BRANDS["basit"]
+    return name, color, ""
 
 
 @app.get("/privacy-policy", response_class=HTMLResponse, tags=["System"])
-def privacy_policy():
-    """Google Play listing ke liye Privacy Policy URL."""
-    body = """<h1>Privacy Policy</h1>
-<p>Basit Collection ("we") respects your privacy. This policy explains what data we collect and why.</p>
+def privacy_policy(app_id: str | None = Query(None, alias="app")):
+    """Google Play listing ke liye Privacy Policy URL (?app=basitmart = Basit Mart)."""
+    store, color, q = _brand(app_id)
+    body = f"""<h1>Privacy Policy</h1>
+<p>{store} ("we") respects your privacy. This policy explains what data we collect and why.</p>
 <h3>What data we collect</h3><ul>
 <li>Name, phone number and email (to create your account)</li>
 <li>Delivery address and city (to deliver your orders)</li>
@@ -69,17 +87,18 @@ def privacy_policy():
 Information needed for delivery is shared with our courier company.</p>
 <h3>Data security</h3><p>Passwords are stored in encrypted (hashed) form and data is sent over a secure connection (HTTPS).</p>
 <h3>Deleting your account</h3><p>You can delete your account in the app from Profile &gt; "Delete Account",
-or follow the instructions on <a href="/delete-account">this page</a>.</p>
+or follow the instructions on <a href="/delete-account{q}">this page</a>.</p>
 <h3>Contact</h3><p>For any questions, please contact us on the support number provided in the app.</p>"""
-    return HTMLResponse(LEGAL.format(title="Privacy Policy", body=body))
+    return HTMLResponse(LEGAL.format(title="Privacy Policy", store=store, color=color, body=body))
 
 
 @app.get("/delete-account", response_class=HTMLResponse, tags=["System"])
-def delete_account_info():
-    """Google Play 'Data deletion' URL."""
-    body = """<h1>Delete Your Account and Data</h1>
-<ol><li>Open the Basit Collection app and log in</li>
+def delete_account_info(app_id: str | None = Query(None, alias="app")):
+    """Google Play 'Data deletion' URL (?app=basitmart = Basit Mart)."""
+    store, color, _ = _brand(app_id)
+    body = f"""<h1>Delete Your Account and Data</h1>
+<ol><li>Open the {store} app and log in</li>
 <li>Go to the Profile tab</li><li>Tap "Delete Account" and confirm</li></ol>
 <p>When your account is deleted, your name, phone number and email are removed. Order records may be kept for a limited
 time for legal and accounting purposes. To request deletion without the app, please contact support.</p>"""
-    return HTMLResponse(LEGAL.format(title="Delete Account", body=body))
+    return HTMLResponse(LEGAL.format(title="Delete Account", store=store, color=color, body=body))

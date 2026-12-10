@@ -31,3 +31,8 @@ app/android/app/release/
 .DS_Store
 Thumbs.db
 *.log
+
+# Signing keys
+*.jks
+*.keystore
+app/android/key*.properties

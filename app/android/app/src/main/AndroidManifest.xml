@@ -3,10 +3,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
-        android:label="Basit Collection"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="false">
         <!-- usesCleartextTraffic sirf local testing (http://) ke liye hai.
              Live server HTTPS par ho to isay "false" kar dein. -->
         <activity

@@ -91,7 +91,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> with TickerProv
                               shape: BoxShape.circle,
                               gradient: LinearGradient(
                                 colors: _failed
-                                    ? [AppColors.coral, const Color(0xFFF2A65A)]
+                                    ? [AppColors.coral, AppColors.coral2]
                                     : [AppColors.success, const Color(0xFF5BB58A)],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,

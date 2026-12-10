@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../brand.dart';
 import '../state/auth_provider.dart';
 import '../theme.dart';
 import '../widgets/brand_logo.dart';
@@ -319,7 +320,7 @@ class _Header extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF0F2036), AppColors.navy, Color(0xFF3D5A80)],
+            colors: [AppColors.navyDeep, AppColors.navy, AppColors.navy2],
           ),
         ),
         child: Stack(
@@ -386,7 +387,7 @@ class _Header extends StatelessWidget {
                         Text(
                           register
                               ? 'Sign up to place and track your orders'
-                              : 'Log in to continue shopping at Basit Collection',
+                              : 'Log in to continue shopping at ${Brand.name}',
                           style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 14.5),
                         ),
                       ],

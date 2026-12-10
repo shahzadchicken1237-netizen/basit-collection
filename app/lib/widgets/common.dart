@@ -287,7 +287,7 @@ String statusLabel(String s) => const {
 Color statusColor(String s) => switch (s) {
       'delivered' => AppColors.success,
       'cancelled' => AppColors.sale,
-      'shipped' => const Color(0xFF3D5A80),
+      'shipped' => AppColors.navy2,
       'pending' => const Color(0xFFB7791F),
       _ => AppColors.navy,
     };

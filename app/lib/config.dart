@@ -1,3 +1,5 @@
+import 'brand.dart';
+
 /// Backend ka address.
 ///
 /// - Live server (default):  https://basit-collection-api.onrender.com
@@ -12,7 +14,7 @@ class Config {
     defaultValue: 'https://basit-collection-api.onrender.com',
   );
 
-  static const String appName = 'Basit Collection';
+  static const String appName = Brand.name;
 
   /// Relative image path (/uploads/x.jpg) ko poora URL banata hai.
   static String imageUrl(String? path) {

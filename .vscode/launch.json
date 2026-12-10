@@ -2,27 +2,36 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "App (live server)",
-      "type": "dart",
-      "request": "launch",
-      "cwd": "app",
-      "program": "lib/main.dart"
-    },
-    {
-      "name": "App (local backend - WiFi)",
+      "name": "Basit Collections (live server)",
       "type": "dart",
       "request": "launch",
       "cwd": "app",
       "program": "lib/main.dart",
-      "args": ["--dart-define=API_URL=http://192.168.100.7:8000"]
+      "args": ["--flavor", "basit", "--dart-define=BRAND=basit"]
     },
     {
-      "name": "App (local backend - emulator)",
+      "name": "Basit Mart (live server)",
       "type": "dart",
       "request": "launch",
       "cwd": "app",
       "program": "lib/main.dart",
-      "args": ["--dart-define=API_URL=http://10.0.2.2:8000"]
+      "args": ["--flavor", "basitmart", "--dart-define=BRAND=basitmart"]
+    },
+    {
+      "name": "Basit Collections (local backend - WiFi)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "app",
+      "program": "lib/main.dart",
+      "args": ["--flavor", "basit", "--dart-define=BRAND=basit", "--dart-define=API_URL=http://192.168.100.7:8000"]
+    },
+    {
+      "name": "Basit Mart (local backend - WiFi)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "app",
+      "program": "lib/main.dart",
+      "args": ["--flavor", "basitmart", "--dart-define=BRAND=basitmart", "--dart-define=API_URL=http://192.168.100.7:8000"]
     }
   ]
 }

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../brand.dart';
 import '../api.dart';
 import '../state/auth_provider.dart';
 import '../theme.dart';
@@ -98,7 +99,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Color(0xFF0F2036), AppColors.navyDark, AppColors.navy],
+                    colors: [AppColors.navyDeep, AppColors.navyDark, AppColors.navy],
                   ),
                 ),
               ),
@@ -169,7 +170,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                       child: const Column(
                         children: [
                           Text(
-                            'BASIT',
+                            Brand.splashTop,
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 40,
@@ -180,7 +181,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                           ),
                           SizedBox(height: 8),
                           Text(
-                            'C O L L E C T I O N',
+                            Brand.splashBottom,
                             style: TextStyle(
                               color: AppColors.coral,
                               fontSize: 14,
